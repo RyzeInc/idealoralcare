@@ -1,4 +1,5 @@
 import { PRIMARY_AUTH_ORIGIN, domainSite } from "./site-domains";
+import { rxHref } from "./rx/routes";
 
 /** One checkout destination per brand; payment returns never accept arbitrary client URLs. */
 export function checkoutReturnUrls(
@@ -6,6 +7,8 @@ export function checkoutReturnUrls(
   fallbackOrigin: string,
   siteSlug?: string,
   bfl = false,
+  /** An AssureVantage Rx-only order returns to the standalone /MMARX site. */
+  rx = false,
 ) {
   const request = new URL(requestUrl);
   const primaryHost = ["getidealoh.com", "www.getidealoh.com"].includes(
@@ -21,6 +24,12 @@ export function checkoutReturnUrls(
     local || request.hostname.endsWith(".vercel.app")
       ? request.origin
       : PRIMARY_AUTH_ORIGIN;
+  if (rx && (siteSlug === "assurevantage" || domainSite(request.hostname))) {
+    return {
+      success: `${secureOrigin}${rxHref("success")}?session_id={CHECKOUT_SESSION_ID}`,
+      cancel: `${secureOrigin}${rxHref("checkout")}`,
+    };
+  }
   if (siteSlug === "assurevantage" || domainSite(request.hostname)) {
     return {
       success: `${secureOrigin}/assurevantage/program-success?session_id={CHECKOUT_SESSION_ID}${bfl ? "&program=bfl" : ""}`,

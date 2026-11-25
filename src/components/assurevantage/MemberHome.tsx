@@ -13,7 +13,7 @@ import ProfileCompletionPrompt from "@/components/health/ProfileCompletionPrompt
 import styles from "./experience.module.css";
 type MembershipData = {
   products: { id: string; slug: string; name: string; status: string }[];
-  benefits: { key: string; title: string; url: string; phone?: string }[];
+  benefits: { key: string; title: string; url: string; phone?: string; guide?: string }[];
   role: string;
   bundle: { status: string; cadence: string } | null;
   nextRenewalDate: number | null;
@@ -210,6 +210,8 @@ export function MemberHome() {
                             ? "Confirm your test order and QuestSelect eligibility before your lab visit."
                             : benefit.key === "pharmacy"
                               ? "Check the current medication list and use the RxValet card in your packet."
+                              : benefit.key === "rx-medications"
+                                ? "Search the medications available at $0 and share the list with your doctor."
                               : benefit.key === "balance-for-life"
                                 ? "Use your assigned member code and follow the app instructions in your packet."
                                 : "Use the access instructions for your selected membership."}
@@ -235,7 +237,7 @@ export function MemberHome() {
                           </p>
                         )}
                         <Link
-                          href={assureServiceHref(benefit.key)}
+                          href={benefit.guide ?? assureServiceHref(benefit.key)}
                           className={styles.textLink}
                         >
                           Benefit guide →

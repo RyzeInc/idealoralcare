@@ -21,7 +21,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import type { CartState, CartItem, CatalogProduct, Cadence, PaymentMethod } from "@/lib/health-plans/types";
 
-import { isBflSlug, isEssentialsSlug, isMembershipProgramSlug } from "@/convex/lib/productSlugs";
+import { isBflSlug, isEssentialsSlug, isMembershipProgramSlug, isRxSlug } from "@/convex/lib/productSlugs";
 import { normalizeProgramCart } from "./cart-rules";
 
 const STORAGE_KEY = "ideal-health-cart";
@@ -211,8 +211,10 @@ export function CartProvider({ children, storageNamespace }: { children: React.R
         ...prev,
         items: [
           ...prev.items.filter((item) => {
-            if (isEssentialsSlug(product.slug)) return !isEssentialsSlug(item.product.slug) && !isBflSlug(item.product.slug);
-            if (isBflSlug(product.slug)) return !isMembershipProgramSlug(item.product.slug);
+            // Essentials includes BFL and RxValet; each standalone piece replaces Essentials.
+            if (isEssentialsSlug(product.slug)) return !isMembershipProgramSlug(item.product.slug);
+            if (isBflSlug(product.slug)) return !isEssentialsSlug(item.product.slug) && !isBflSlug(item.product.slug);
+            if (isRxSlug(product.slug)) return !isEssentialsSlug(item.product.slug) && !isRxSlug(item.product.slug);
             if (product.category === "dental") return item.product.category !== "dental";
             return true;
           }),

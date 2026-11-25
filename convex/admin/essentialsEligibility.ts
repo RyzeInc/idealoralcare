@@ -4,7 +4,7 @@ import { api } from "../_generated/api";
 import { requireAccessAction } from "../lib/authGuards";
 import { resolveEssentialsMemberNumber } from "../lib/essentialsCodes";
 import { ESSENTIALS_RX_GROUP } from "../lib/constants";
-import { isBflSlug, isEssentialsSlug } from "../lib/productSlugs";
+import { isBflSlug, isEssentialsSlug, isRxSlug } from "../lib/productSlugs";
 
 /**
  * ESSENTIALS ELIGIBILITY FILE GENERATION (CSV)
@@ -15,6 +15,10 @@ import { isBflSlug, isEssentialsSlug } from "../lib/productSlugs";
  *   - ARK       — single-vendor CSV (no GroupID/PersonCode/CoverageType/Organization)
  *   - RxValet   — same column layout as ARK
  *   - Combined  — adds GroupID, PersonCode, CoverageType, Organization columns
+ *
+ * AssureVantage Rx members (rx-* without Essentials) hold only the RxValet
+ * benefit: they appear in the RxValet and Combined files, marked "Rx only" in
+ * the Notes column, and never in the ARK file.
  *
  * Each primary member produces one row, plus one row per dependent.
  */
@@ -111,13 +115,17 @@ interface EligRow {
   zip: string;
   effectiveDate: string;
   terminationDate: string;
+  notes: string;
 }
+
+type EligFormat = "ark" | "rxvalet" | "combined";
 
 // ─── core: build rows from member profiles ─────────────────────────────
 
 async function buildRows(
   ctx: any,
-  groupId?: string,
+  groupId: string | undefined,
+  format: EligFormat,
 ): Promise<EligRow[]> {
   // Fetch members — either for one group or all active groups
   const members: any[] = groupId
@@ -152,9 +160,16 @@ async function buildRows(
   const planSlugs: Record<string, string[]> = customerIds.length
     ? await ctx.runQuery(api.admin.members.getActivePlanSlugsByCustomer, { customerIds })
     : {};
+  const slugsOf = (member: { customerId?: string }) =>
+    member.customerId ? planSlugs[member.customerId] ?? [] : [];
   const isBflOnly = (member: { customerId?: string }) => {
-    const slugs = member.customerId ? planSlugs[member.customerId] ?? [] : [];
-    return slugs.some(isBflSlug) && !slugs.some(isEssentialsSlug);
+    const slugs = slugsOf(member);
+    return slugs.some(isBflSlug) && !slugs.some(isEssentialsSlug) && !slugs.some(isRxSlug);
+  };
+  // AssureVantage Rx without Essentials: an RxValet member only.
+  const isRxOnly = (member: { customerId?: string }) => {
+    const slugs = slugsOf(member);
+    return slugs.some(isRxSlug) && !slugs.some(isEssentialsSlug);
   };
 
   const rows: EligRow[] = [];
@@ -162,6 +177,8 @@ async function buildRows(
   for (const member of members) {
     if (member.memberRole === "dependent") continue; // Dependents are emitted under their primary
     if (isBflOnly(member)) continue;
+    const rxOnly = isRxOnly(member);
+    if (rxOnly && format === "ark") continue;
 
     const group = member._group ?? (await resolveGroup(member.groupId));
     const account = group?.accountId ? await resolveAccount(group.accountId) : null;
@@ -199,6 +216,7 @@ async function buildRows(
       zip: addr.postalCode ?? "",
       effectiveDate: effDate,
       terminationDate: "",
+      notes: rxOnly ? "Rx only" : "",
     };
 
     // Primary
@@ -252,7 +270,7 @@ function renderArkOrRxValet(rows: EligRow[]): string {
     lines.push(csvRow([
       r.memberId, r.firstName, r.lastName, r.relationship, r.gender, r.dateOfBirth, "",
       r.email, r.phone, r.address1, r.address2, r.city, r.state, r.zip, "",
-      r.effectiveDate, r.terminationDate, "",
+      r.effectiveDate, r.terminationDate, r.notes,
     ]));
   }
   return lines.join("\r\n") + "\r\n";
@@ -265,7 +283,7 @@ function renderCombined(rows: EligRow[]): string {
       r.groupId, r.memberId, r.personCode, r.coverageType, r.organization,
       r.firstName, r.lastName, r.relationship, r.gender, r.dateOfBirth, "",
       r.email, r.phone, r.address1, r.address2, r.city, r.state, r.zip, "",
-      r.effectiveDate, r.terminationDate, "",
+      r.effectiveDate, r.terminationDate, r.notes,
     ]));
   }
   return lines.join("\r\n") + "\r\n";
@@ -289,7 +307,7 @@ export const generateEssentialsEligibilityFile = action({
     // @ts-ignore - avoid deep type instantiation
     await requireAccessAction(ctx, "eligibility.manage");
 
-    const rows = await buildRows(ctx, args.groupId);
+    const rows = await buildRows(ctx, args.groupId, args.format);
 
     const today = new Date();
     const stamp = `${today.getUTCFullYear()}${String(today.getUTCMonth() + 1).padStart(2, "0")}${String(today.getUTCDate()).padStart(2, "0")}`;

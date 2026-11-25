@@ -46,6 +46,11 @@ Public pages. These are the indexable surface — everything here is in `sitemap
 | `/newideal/essentials` | Essentials membership detail and the four coverage tiers. Rep links land here with ?to=essentials. | Public | — |
 | `/newideal/oralcare` | Oral Care plan detail in the Essentials-branded chrome. Rep links land here with ?to=oralcare. | Public | — |
 | `/newideal/balance-for-life` | Standalone Balance for Life ($19.95/mo) detail and enrollment. Essentials already includes BFL, so the enroll button refuses a cart holding Essentials. | Public | — |
+| `/MMARX` | Standalone Rx-only membership site, AssureVantage powered by RxValet, for MMA: $0 formulary search, programs, pricing and its own checkout. Never mentions the other AssureVantage memberships.<br><em>assurevantage.com only; getidealoh.com redirects /MMARX there and other letter cases redirect to /MMARX. Reached by link, so it stays out of both sitemaps.</em> | Public | — |
+| `/MMARX/medications` | Searchable $0 Enhanced Medication Formulary with condition filters and a printable list for the member's doctor. | Public | — |
+| `/MMARX/glp-1` | RxValet GLP-1 weight-loss program: compounded and brand prices by dose. | Public | — |
+| `/MMARX/terms` | The terms members sign in the Rx membership agreement. | Public | — |
+| `/MMARX/privacy` | The AssureVantage privacy policy inside the Rx site. | Public | — |
 | `/health/dental` | Dental-specific landing page for paid and organic search. | Public | Yes |
 | `/health/faq` | Common member questions before purchase. | Public | Yes |
 | `/health/shop` | Affiliate storefront for preventative-care products. Outbound links, not plans.<br><em>404s when the global shop kill switch is off (shop.queries.isEnabled). Listed anyway — the switch is an operational pause, not a decision to deindex.</em> | Public | Yes |
@@ -61,6 +66,8 @@ Reachable without a link but never indexed. Sign-in, checkout, and the member's 
 
 | Path | Purpose | Access | Sitemap |
 | --- | --- | --- | --- |
+| `/MMARX/checkout` | The Rx membership's own checkout: payment method, inline account, member details, advisor, signed agreement and terms, then Stripe.<br><em>Public; account creation is inline. noindex.</em> | Public | — |
+| `/MMARX/success` | Stripe return page for Rx-only orders; verifies the session read-only and explains next steps.<br><em>noindex.</em> | Public | — |
 | `/newideal/checkout` | Stripe checkout for Essentials and Oral Care, with the signed membership agreement persisted at signing.<br><em>Intentionally public — authentication happens inline, as on /health/checkout.</em> | Public | — |
 | `/newideal/success` | Post-payment confirmation for the /newideal checkout. | Public | — |
 | `/health/sign-in` | Clerk-backed sign-in, hosted on our domain rather than Clerk's. | Public | — |
@@ -79,6 +86,7 @@ Public lead capture. These feed the Partner Kit Leads and Partner Applications q
 
 | Path | Purpose | Access | Sitemap |
 | --- | --- | --- | --- |
+| `/MMARX/sso-callback` | Completes Google sign-in started on the Rx checkout and returns there.<br><em>noindex.</em> | Public | — |
 | `/register` | Sign the Partner Agreement and W-9, or upload completed forms.<br><em>Naming is inverted against /register/partnerkit: this is the signing flow, that one is the sign-up form. Worth renaming before either URL is printed on collateral.</em> | Public | Yes |
 | `/register/partnerkit` | Agency and business registration form requesting the partner kit.<br><em>Feeds Admin → Partner Kit Leads.</em> | Public | Yes |
 | `/register/rep` | Onboarding submission for brokers, agencies, and front-line reps.<br><em>Feeds Admin → Partner Applications.</em> | Public | Yes |

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { ASSURE_FAQS, START_DATE_NOTE, SERVICES } from "@/lib/assure-content";
 import { FAQ, PageIntro, SectionCTA } from "./MarketingPages";
@@ -470,16 +471,14 @@ export function TermsPage() {
     </main>
   );
 }
-export function PrivacyPage() {
+/**
+ * The AssureVantage privacy policy text, shared by /assurevantage/privacy and
+ * the standalone Rx site's /MMARX/privacy so the two never drift apart.
+ * `support` is how each site points members at their support team.
+ */
+export function PrivacyPolicyBody({ support }: { support: ReactNode }) {
   return (
-    <main>
-      <PageIntro
-        eyebrow="Your information"
-        title="Privacy policy."
-        intro="How information is used to operate and support AssureVantage membership services."
-      />
-      <section className={`${styles.section} ${styles.prose}`}>
-        <div className={`${styles.container} ${styles.narrow}`}>
+    <>
           <p>
             We collect information you provide when enrolling, managing your
             account or contacting support, including your name, contact details,
@@ -515,13 +514,30 @@ export function PrivacyPage() {
           <p>
             For questions about AssureVantage information practices, email{" "}
             <a href="mailto:info@assurevantage.com">info@assurevantage.com</a>.
-            For account-specific requests,{" "}
-            <Link href="/assurevantage/help">
-              find your membership support team
-            </Link>
-            .
+            For account-specific requests, {support}.
           </p>
           <p className={styles.fine}>Updated November 6, 2026.</p>
+    </>
+  );
+}
+
+export function PrivacyPage() {
+  return (
+    <main>
+      <PageIntro
+        eyebrow="Your information"
+        title="Privacy policy."
+        intro="How information is used to operate and support AssureVantage membership services."
+      />
+      <section className={`${styles.section} ${styles.prose}`}>
+        <div className={`${styles.container} ${styles.narrow}`}>
+          <PrivacyPolicyBody
+            support={
+              <Link href="/assurevantage/help">
+                find your membership support team
+              </Link>
+            }
+          />
         </div>
       </section>
     </main>

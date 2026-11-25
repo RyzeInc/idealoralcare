@@ -12,7 +12,9 @@ import { formatPrice, getPrice, type CartItem } from "@/lib/health-plans/types";
 import {
   hasConflictingPrograms,
   isMembershipProgramSlug,
-  isBflSlug,
+  membershipProgram,
+  programConflictMessage,
+  MEMBERSHIP_PROGRAM_LABEL,
 } from "@/convex/lib/productSlugs";
 import { InlineAuth } from "@/app/newideal/checkout/page.client";
 import { AgentRepCodeSelector } from "@/components/health/AgentRepCodeSelector";
@@ -130,11 +132,10 @@ export function UnifiedCheckout() {
             groupCode:
               item.product.category === "dental" ? PROVIDER_GROUP_CODE : "",
             term: cart.cadence === "annual" ? "Annual" : "Monthly",
-            classification: isBflSlug(item.product.slug)
-              ? "Balance for Life"
-              : isMembershipProgramSlug(item.product.slug)
-                ? "Essentials"
-                : "Oral Savings",
+            classification: (() => {
+              const program = membershipProgram(item.product.slug);
+              return program ? MEMBERSHIP_PROGRAM_LABEL[program] : "Oral Savings";
+            })(),
             paymentMode:
               cart.paymentMethod === "ach"
                 ? "Bank Transfer (ACH)"
@@ -375,8 +376,9 @@ export function UnifiedCheckout() {
             </p>
             {conflict && (
               <p role="alert">
-                Essentials already includes Balance for Life. Remove the
-                standalone Balance for Life membership to continue.
+                {programConflictMessage(
+                  cart.items.map((item) => item.product.slug),
+                )}
               </p>
             )}
             {error && (
@@ -443,7 +445,7 @@ export function UnifiedCheckout() {
             key={key(signing)}
             isOpen
             onClose={() => setOpenProduct(null)}
-            program={isBflSlug(signing.product.slug) ? "bfl" : "essentials"}
+            program={membershipProgram(signing.product.slug) ?? "essentials"}
             onAccept={(signature) => {
               setSignatures((prev) => ({ ...prev, [key(signing)]: signature }));
               setOpenProduct(null);

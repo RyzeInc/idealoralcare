@@ -1,0 +1,13 @@
+import { RxFrame } from "@/components/rx/RxFrame";
+import { RxTerms } from "@/components/rx/RxTerms";
+import { rxMetadata } from "@/lib/rx/metadata";
+
+export const metadata = rxMetadata("terms");
+
+export default function RxTermsPage() {
+  return (
+    <RxFrame>
+      <RxTerms />
+    </RxFrame>
+  );
+}

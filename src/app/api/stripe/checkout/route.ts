@@ -3,6 +3,8 @@ import {
   hasConflictingPrograms,
   isBflSlug,
   isMembershipProgramSlug,
+  isRxSlug,
+  programConflictMessage,
 } from "@/convex/lib/productSlugs";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { ConvexHttpClient } from "convex/browser";
@@ -152,17 +154,14 @@ export async function POST(req: NextRequest) {
     const orderSlugs = products.map((product) => product!.slug);
     if (hasConflictingPrograms(orderSlugs))
       return NextResponse.json(
-        {
-          error:
-            "Balance for Life is already included in the Essentials Plan. Remove one of them to continue.",
-        },
+        { error: programConflictMessage(orderSlugs) },
         { status: 400 },
       );
     if (cadence === "annual" && orderSlugs.some(isMembershipProgramSlug))
       return NextResponse.json(
         {
           error:
-            "Essentials and Balance for Life are available with monthly billing only.",
+            "Essentials, Balance for Life and AssureVantage Rx are available with monthly billing only.",
         },
         { status: 400 },
       );
@@ -288,6 +287,7 @@ export async function POST(req: NextRequest) {
       getBaseUrl(),
       siteSlug,
       orderSlugs.some(isBflSlug),
+      orderSlugs.every(isRxSlug),
     );
 
     // Family plan is flat-rate. Dependents are collected post-enrollment.

@@ -257,14 +257,15 @@ export const sendEssentialsPacketEmail = action({
     agreementPdfBase64: v.optional(v.string()),
     // Optional per-brand overrides — all fall back to the Ideal defaults
     brand: v.optional(v.object(brandArg)),
-    /** "bfl" for standalone Balance for Life; defaults to the full Essentials packet. */
-    program: v.optional(v.union(v.literal("essentials"), v.literal("bfl"))),
+    /** "bfl" for standalone Balance for Life, "rx" for AssureVantage Rx; defaults to the full Essentials packet. */
+    program: v.optional(v.union(v.literal("essentials"), v.literal("bfl"), v.literal("rx"))),
   },
   handler: async (ctx: any, args: any) => {
     // Sends mail from our domain: our servers (webhooks, scheduled sends) or staff only.
     await requireServiceOrAccessAction(ctx, args.serviceSecret, ["support.use", "members.edit", "eligibility.manage"]);
     const baseUrl = args.appUrl ?? getBaseUrl();
     const isBfl = args.program === "bfl";
+    const isRx = args.program === "rx";
 
     // ── Step 1: generate the PDFs ─────────────────────────────────────────────
     const pdfPayload = {
@@ -308,7 +309,16 @@ export const sendEssentialsPacketEmail = action({
     }
 
     // ── Step 2: send via Resend with both PDFs attached ───────────────────────
-    const rendered = isBfl
+    const rendered = isRx
+      ? EMAIL_TEMPLATES["rx-fulfillment-packet"].render({
+          memberFirstName: args.memberFirstName,
+          essentialsMemberNumber: args.essentialsMemberNumber,
+          planName: args.planName,
+          effectiveDate: args.effectiveDate,
+          memberServicesPhone: "844-433-2502",
+          portalUrl: baseUrl,
+        })
+      : isBfl
       ? EMAIL_TEMPLATES["bfl-fulfillment-packet"].render({
           memberFirstName: args.memberFirstName,
           essentialsMemberNumber: args.essentialsMemberNumber,
@@ -329,7 +339,7 @@ export const sendEssentialsPacketEmail = action({
           memberServicesPhone: "844-433-2502",
           portalUrl: baseUrl,
         });
-    const filePrefix = args.brand?.name ? `${memberDocumentPrefix(args.brand)}_${isBfl ? "Balance_for_Life" : "Essentials"}` : isBfl ? "Ideal_Health_Balance_for_Life" : "Ideal_Health_Essentials";
+    const filePrefix = isRx ? "AssureVantage_Rx" : args.brand?.name ? `${memberDocumentPrefix(args.brand)}_${isBfl ? "Balance_for_Life" : "Essentials"}` : isBfl ? "Ideal_Health_Balance_for_Life" : "Ideal_Health_Essentials";
 
     return await sendViaResendOrThrow({
       to: args.memberEmail,
@@ -344,7 +354,7 @@ export const sendEssentialsPacketEmail = action({
           content: agreementPdfBase64,
         },
       ],
-      tags: [{ name: "category", value: isBfl ? "bfl-packet" : "essentials-packet" }],
+      tags: [{ name: "category", value: isRx ? "rx-packet" : isBfl ? "bfl-packet" : "essentials-packet" }],
     });
   },
 });

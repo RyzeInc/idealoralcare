@@ -166,6 +166,8 @@ import type * as lib_productSlugs from "../lib/productSlugs.js";
 import type * as lib_promoLinks from "../lib/promoLinks.js";
 import type * as lib_repAttribution from "../lib/repAttribution.js";
 import type * as lib_resend from "../lib/resend.js";
+import type * as lib_rxBrand from "../lib/rxBrand.js";
+import type * as lib_rxCatalog from "../lib/rxCatalog.js";
 import type * as lib_sanitize from "../lib/sanitize.js";
 import type * as lib_serviceAuth from "../lib/serviceAuth.js";
 import type * as lib_siteMarketing from "../lib/siteMarketing.js";
@@ -367,6 +369,8 @@ declare const fullApi: ApiFromModules<{
   "lib/promoLinks": typeof lib_promoLinks;
   "lib/repAttribution": typeof lib_repAttribution;
   "lib/resend": typeof lib_resend;
+  "lib/rxBrand": typeof lib_rxBrand;
+  "lib/rxCatalog": typeof lib_rxCatalog;
   "lib/sanitize": typeof lib_sanitize;
   "lib/serviceAuth": typeof lib_serviceAuth;
   "lib/siteMarketing": typeof lib_siteMarketing;

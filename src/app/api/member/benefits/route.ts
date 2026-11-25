@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { convexServiceSecret } from "@/lib/convex-service";
-import { isEssentialsSlug, isBflSlug } from "@/convex/lib/productSlugs";
+import { isEssentialsSlug, isBflSlug, isRxSlug } from "@/convex/lib/productSlugs";
 import { ESSENTIALS_VENDOR_CODES } from "@/lib/essentials-packet-pdf";
 export async function GET() {
   const { userId, getToken } = await auth();
@@ -40,6 +40,7 @@ export async function GET() {
     if (!slugs.length && profile?.productSlug) slugs.push(profile.productSlug);
     const essentials = slugs.some(isEssentialsSlug),
       bfl = essentials || slugs.some(isBflSlug),
+      rxOnly = !essentials && slugs.some(isRxSlug),
       oral = slugs.some(
         (s) => s.startsWith("oralcare-") || s.startsWith("oral-health-"),
       );
@@ -63,6 +64,23 @@ export async function GET() {
               title: "RxValet prescription savings",
               url: `https://${ESSENTIALS_VENDOR_CODES.rxValet.url.replace(/^https?:\/\//, "")}`,
               phone: ESSENTIALS_VENDOR_CODES.rxValet.phone,
+            },
+          ]
+        : []),
+      ...(rxOnly
+        ? [
+            {
+              key: "pharmacy",
+              title: "AssureVantage Rx (RxValet)",
+              url: `https://${ESSENTIALS_VENDOR_CODES.rxValet.url.replace(/^https?:\/\//, "")}`,
+              phone: ESSENTIALS_VENDOR_CODES.rxValet.phone,
+              guide: "/MMARX#programs",
+            },
+            {
+              key: "rx-medications",
+              title: "$0 medication list",
+              url: "/MMARX/medications",
+              guide: "/MMARX#how-it-works",
             },
           ]
         : []),

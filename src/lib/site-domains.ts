@@ -1,3 +1,4 @@
+import { isRxSitePath } from "./rx/routes";
 export const ASSURE_ORIGIN = "https://www.assurevantage.com";
 export const LEGACY_ORIGIN = "https://www.getidealoh.com";
 /** Clerk's primary domain since November 18, 2026: credentials are entered here. */
@@ -86,10 +87,15 @@ export function isStaffPath(pathname: string): boolean {
   );
 }
 
-/** Every AssureVantage page, including sign-in and checkout, belongs on assurevantage.com. */
+/** Every AssureVantage page, including sign-in, checkout and /MMARX, belongs on assurevantage.com. */
 export function marketingRedirectOrigin(host: string, pathname: string): string | null {
   if (!isLegacyHost(host)) return null;
   if (isSplitClerk() && isStaffPath(pathname)) return ASSURE_ORIGIN;
-  if (pathname !== "/assurevantage" && !pathname.startsWith("/assurevantage/")) return null;
+  if (
+    pathname !== "/assurevantage" &&
+    !pathname.startsWith("/assurevantage/") &&
+    !isRxSitePath(pathname)
+  )
+    return null;
   return ASSURE_ORIGIN;
 }

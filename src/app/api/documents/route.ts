@@ -24,7 +24,7 @@ import {
   isEssentialsSlug,
   type EssentialsPacketData,
 } from "@/lib/essentials-packet-pdf";
-import { isBflSlug, isMembershipProgramSlug } from "@/convex/lib/productSlugs";
+import { isMembershipProgramSlug, membershipProgram } from "@/convex/lib/productSlugs";
 import {
   essentialsAppendPaths,
   bflAppQrData,
@@ -124,7 +124,9 @@ export async function GET(req: NextRequest) {
   }
 
   if (isMembershipProgramSlug(memberProfile?.productSlug)) {
-    const isBfl = isBflSlug(memberProfile?.productSlug);
+    const program = membershipProgram(memberProfile?.productSlug) ?? "essentials";
+    const isBfl = program === "bfl";
+    const isRx = program === "rx";
     const essentialsData: EssentialsPacketData = {
       memberName: memberProfile?.memberName ?? user.fullName ?? "Member",
       memberFirstName: user.firstName ?? "Member",
@@ -133,14 +135,16 @@ export async function GET(req: NextRequest) {
       essentialsGroupNumber: memberProfile?.essentialsGroupNumber ?? "—",
       bflMemberCode: memberProfile?.bflMemberCode,
       brand: memberProfile?.brand,
-      ...bflAppQrData({
-        bflMemberCode: memberProfile?.bflMemberCode,
-        brand: memberProfile?.brand,
-      }),
+      ...(isRx
+        ? {}
+        : bflAppQrData({
+            bflMemberCode: memberProfile?.bflMemberCode,
+            brand: memberProfile?.brand,
+          })),
       planName:
         memberProfile?.planName ??
-        (isBfl ? "Balance for Life" : "Essentials Plan"),
-      program: isBfl ? "bfl" : "essentials",
+        (isBfl ? "Balance for Life" : isRx ? "AssureVantage Rx" : "Essentials Plan"),
+      program,
       coverageType: essentialsCoverageLabel(memberProfile?.productSlug),
       effectiveDate:
         memberProfile?.effectiveDate ??
@@ -151,10 +155,14 @@ export async function GET(req: NextRequest) {
         }),
       term:
         bundleData?.pricingSnapshot?.totalCents > 100000 ? "Annual" : "Monthly",
-      logoDataUri: memberProfile?.brand
-        ? memberLogoDataUri(memberProfile.brand)
-        : logoDataUri("ideal-health-logo.png"),
-      bflLogoDataUri: logoDataUri("newideal/balance-for-life-logo.png"),
+      logoDataUri: isRx
+        ? logoDataUri("brands/assurevantage/logo.png")
+        : memberProfile?.brand
+          ? memberLogoDataUri(memberProfile.brand)
+          : logoDataUri("ideal-health-logo.png"),
+      bflLogoDataUri: isRx
+        ? undefined
+        : logoDataUri("newideal/balance-for-life-logo.png"),
     };
 
     const essentialsDocs = {
@@ -163,7 +171,9 @@ export async function GET(req: NextRequest) {
       card: EssentialsMemberCardPdf,
     } as const;
 
-    const filePrefix = essentialsData.brand?.name
+    const filePrefix = isRx
+      ? "AssureVantage_Rx"
+      : essentialsData.brand?.name
       ? `${memberDocumentPrefix(essentialsData.brand)}_${isBfl ? "Balance_for_Life" : "Essentials"}`
       : isBfl
         ? "Ideal_Health_Balance_for_Life"
@@ -186,7 +196,7 @@ export async function GET(req: NextRequest) {
         chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
       }
       let buffer: Buffer = Buffer.concat(chunks);
-      if (key === "packet")
+      if (key === "packet" && !isRx)
         buffer = await mergePdfs(buffer, essentialsAppendPaths(essentialsData));
 
       return new NextResponse(buffer as unknown as BodyInit, {

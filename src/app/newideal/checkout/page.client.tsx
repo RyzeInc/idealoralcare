@@ -17,6 +17,7 @@
  *   - Posts siteSlug="newideal" so the webhook attributes to NIH hierarchy
  */
 
+import { rxHref } from "@/lib/rx/routes";
 import { useState, useEffect } from "react";
 import {
   ProgramLink as Link,
@@ -486,9 +487,11 @@ export function InlineAuth() {
           : signUp!.authenticateWithRedirect;
       await fn({
         strategy: "oauth_google",
-        redirectUrl: brand.mainBrand
-          ? "/assurevantage/sso-callback"
-          : "/health/sso-callback",
+        redirectUrl: brand.rxSite
+          ? rxHref("sso-callback")
+          : brand.mainBrand
+            ? "/assurevantage/sso-callback"
+            : "/health/sso-callback",
         redirectUrlComplete: brand.link("/newideal/checkout"),
       });
     } catch (err: unknown) {

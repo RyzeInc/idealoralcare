@@ -19,6 +19,7 @@ import {
   domainSite,
   marketingRedirectOrigin,
 } from "@/lib/site-domains";
+import { canonicalRxPath } from "@/lib/rx/routes";
 
 /**
  * ROUTE PROTECTION PROXY (Clerk Middleware)
@@ -235,6 +236,14 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         marketingOrigin,
       ),
     );
+  }
+  // assurevantage.com/MMARX is the only address of the Rx site; /mmarx and
+  // other letter cases land on it.
+  const rxPath = canonicalRxPath(request.nextUrl.pathname);
+  if (rxPath) {
+    const target = request.nextUrl.clone();
+    target.pathname = rxPath;
+    return NextResponse.redirect(target, 308);
   }
   const service = request.nextUrl.pathname.match(
     /^\/assurevantage\/([^/]+)\/?$/,

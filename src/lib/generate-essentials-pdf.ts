@@ -29,10 +29,14 @@ export async function generateEssentialsPdfs(
   if (!data.memberName || !data.essentialsMemberNumber || !data.effectiveDate) {
     throw new Error("memberName, essentialsMemberNumber, and effectiveDate are required");
   }
-  data = { ...data, ...bflAppQrData(data) };
+  const rx = data.program === "rx";
+  // AssureVantage Rx carries no Balance for Life material.
+  if (!rx) data = { ...data, ...bflAppQrData(data) };
 
-  // Embed the logo as a base64 data URI for @react-pdf/renderer
-  if (data.brand) data.logoDataUri = memberLogoDataUri(data.brand);
+  // Embed the logo as a base64 data URI for @react-pdf/renderer. AssureVantage
+  // Rx is sold only under the AssureVantage name.
+  if (rx) data.logoDataUri = assureVantageLogoDataUri();
+  else if (data.brand) data.logoDataUri = memberLogoDataUri(data.brand);
   if (!data.logoDataUri && !data.brand) {
     const logoPath = path.join(process.cwd(), "public", "ideal-health-logo.png");
     if (fs.existsSync(logoPath)) {
@@ -40,7 +44,7 @@ export async function generateEssentialsPdfs(
     }
   }
 
-  if (!data.bflLogoDataUri) {
+  if (!rx && !data.bflLogoDataUri) {
     const bflLogoPath = path.join(process.cwd(), "public", "newideal", "balance-for-life-logo.png");
     if (fs.existsSync(bflLogoPath)) {
       data.bflLogoDataUri = `data:image/png;base64,${fs.readFileSync(bflLogoPath).toString("base64")}`;
@@ -48,7 +52,7 @@ export async function generateEssentialsPdfs(
   }
 
   const packetDoc = createElement(EssentialsPacketPdf, { data }) as unknown as ReactElement<DocumentProps>;
-  const packetBuffer = await mergePdfs(await toBuffer(packetDoc), essentialsAppendPaths(data));
+  const packetBuffer = await mergePdfs(await toBuffer(packetDoc), rx ? [] : essentialsAppendPaths(data));
 
   const agreementDoc = createElement(EssentialsMembershipAgreementPdf, {
     data,
@@ -70,4 +74,11 @@ async function toBuffer(document: ReactElement<DocumentProps>): Promise<Buffer> 
     nodeStream.on("end", () => resolve(Buffer.concat(chunks)));
     nodeStream.on("error", reject);
   });
+}
+
+/** The AssureVantage wordmark, for programs sold only under that name. */
+export function assureVantageLogoDataUri(): string | undefined {
+  const logoPath = path.join(process.cwd(), "public", "brands", "assurevantage", "logo.png");
+  if (!fs.existsSync(logoPath)) return undefined;
+  return `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`;
 }

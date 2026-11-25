@@ -5,6 +5,7 @@ import { ASSUREVANTAGE_PRESET } from "../lib/sitePresets";
 import { PROVIDER_GROUP_CODE } from "../lib/constants";
 import { isMembershipProgramSlug } from "../lib/productSlugs";
 import { ensureBalanceForLifeProduct } from "../lib/bflCatalog";
+import { ensureRxProduct } from "../lib/rxCatalog";
 
 async function ensureDtcHierarchy(ctx: MutationCtx, siteId: Id<"sites">) {
   const accounts = await ctx.db.query("accounts").withIndex("by_site", q => q.eq("siteId", siteId)).collect();
@@ -83,5 +84,25 @@ export const configureAssureVantage = internalMutation({
     });
     const hierarchy = await ensureDtcHierarchy(ctx, siteId);
     return { siteId, ...hierarchy, created: true, status: activate ? "active" : "onboarding" };
+  },
+});
+
+/**
+ * Deployment-console setup for AssureVantage Rx (assurevantage.com/rx). Adds the
+ * product to the catalog if missing and offers it on AssureVantage only — never
+ * on the legacy Ideal sites.
+ *
+ *   npx convex run admin/launchSites:configureRxProgram '{"rxStripeProductId":"prod_..."}'
+ */
+export const configureRxProgram = internalMutation({
+  args: { rxStripeProductId: v.optional(v.string()) },
+  handler: async (ctx, { rxStripeProductId }) => {
+    const site = await ctx.db.query("sites").withIndex("by_slug", q => q.eq("slug", ASSUREVANTAGE_PRESET.slug)).unique();
+    if (!site) throw new Error("Configure AssureVantage before adding AssureVantage Rx");
+    const rxId = await ensureRxProduct(ctx, rxStripeProductId);
+    if (!site.allowedPlanIds.includes(rxId)) {
+      await ctx.db.patch(site._id, { allowedPlanIds: [...site.allowedPlanIds, rxId], updatedAt: Date.now() });
+    }
+    return { siteId: site._id, productId: rxId };
   },
 });

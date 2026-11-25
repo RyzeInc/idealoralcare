@@ -17,10 +17,11 @@ interface EssentialsMembershipModalProps {
     periodicChargeCents: number;
   };
   /**
-   * Which program is being signed for. Standalone Balance for Life is sold
-   * under the same Essentials membership terms; only the plan details differ.
+   * Which program is being signed for. Standalone Balance for Life and
+   * AssureVantage Rx are sold under the same membership terms; only the plan
+   * details differ.
    */
-  program?: "essentials" | "bfl";
+  program?: "essentials" | "bfl" | "rx";
 }
 
 export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps> = ({
@@ -31,7 +32,9 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
   program = "essentials",
 }) => {
   const isBfl = program === "bfl";
+  const isRx = program === "rx";
   const { name: brandName } = useProgramBrand();
+  const programTitle = isRx ? `${brandName} Rx` : `${brandName} Essentials`;
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasStroke, setHasStroke] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -96,7 +99,7 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[92vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{isBfl ? "Balance for Life Membership Agreement" : "Essentials Membership Agreement"}</DialogTitle>
+          <DialogTitle>{isBfl ? "Balance for Life Membership Agreement" : isRx ? `${programTitle} Membership Agreement` : "Essentials Membership Agreement"}</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto border rounded p-3 bg-gray-50 text-sm min-h-0">
@@ -110,17 +113,39 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
               <div><span className="font-medium">Effective date:</span> First day of the month following enrollment</div>
             </div>
 
-            <h3 className="font-semibold text-base">Essentials Terms and Conditions</h3>
+            <h3 className="font-semibold text-base">{isRx ? "Rx" : "Essentials"} Terms and Conditions</h3>
             <p>
-              These terms and conditions ("Terms") outline the agreement between you ("Member") and {brandName}
-              Essentials ("Provider") regarding the {brandName} Essentials Monthly Membership Plan ("Membership
+              These terms and conditions ("Terms") outline the agreement between you ("Member") and {programTitle}{" "}
+              ("Provider") regarding the {programTitle} Monthly Membership Plan ("Membership
               Plan"). By enrolling in the Membership Plan, you acknowledge that you have read, understood, and
               agree to these Terms.
             </p>
 
             <div>
               <h4 className="font-semibold mb-1">Plan Details</h4>
-              {isBfl ? (
+              {isRx ? (
+                <>
+                  <p className="mb-1">
+                    {programTitle} is a prescription savings membership powered by RxValet:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    <li>{programTitle} — Member and household: {formattedPrice} per month</li>
+                    <li>
+                      Over 1,000 listed acute and routine medications at no cost, in the doses and quantities shown on
+                      the current formulary. Other medications are offered at discounted prices.
+                    </li>
+                    <li>
+                      After your first retail purchase, routine medications must be filled through the mail-order
+                      pharmacy. Generic Viagra® and Cialis® are mail-order only and limited to 72 generic Viagra
+                      50/100 mg or 48 generic Cialis 5/20 mg pills per year.
+                    </li>
+                    <li>
+                      GLP-1 and other specialty medications are offered at separate member prices, require a valid
+                      prescription and are paid directly to the pharmacy program.
+                    </li>
+                  </ul>
+                </>
+              ) : isBfl ? (
                 <>
                   <p className="mb-1">
                     Balance for Life is offered on its own as part of the {brandName} Essentials membership program:
@@ -147,13 +172,21 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
                 coverage. The Membership Plan does not cover any additional medical services or treatments beyond
                 what is explicitly stated in the plan documents.
               </p>
+              {isRx ? (
+                <p className="mt-1">
+                  One membership card may be used by the member and the members of their household.
+                </p>
+              ) : (
+                <p className="mt-1">
+                  Individuals ages 2 to 65 are eligible for {brandName} membership. Dependents under the age of
+                  two are not eligible. Dependent children are eligible until the last day of their 25th year.
+                  Individuals are eligible until the last day of their 64th year.
+                </p>
+              )}
               <p className="mt-1">
-                Individuals ages 2 to 65 are eligible for {brandName} membership. Dependents under the age of
-                two are not eligible. Dependent children are eligible until the last day of their 25th year.
-                Individuals are eligible until the last day of their 64th year.
-              </p>
-              <p className="mt-1">
-                {isBfl
+                {isRx
+                  ? "Pharmacy programs are provided by RxValet, a third-party organization. Formulary, pricing and program availability are set by RxValet and may change. Compounded medications are not FDA-approved."
+                  : isBfl
                   ? "Balance for Life services are provided by a third-party organization. Preferred Provider Network care is at additional self-pay cost or through your own insurance."
                   : "Telehealth and discount programs are provided through third-party organizations and are not connected to our Essentials provider."}
               </p>
@@ -188,8 +221,17 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
               <h4 className="font-semibold mb-1">Cancellation Policy</h4>
               <ul className="list-disc pl-5 space-y-0.5">
                 <li>
-                  To cancel, notify Provider via email at{" "}
-                  <strong>support@getidealoh.com</strong>.
+                  {isRx ? (
+                    <>
+                      To cancel, contact Member Services at <strong>844-433-2502</strong> or{" "}
+                      <strong>info@getidealhealth.com</strong>.
+                    </>
+                  ) : (
+                    <>
+                      To cancel, notify Provider via email at{" "}
+                      <strong>support@getidealoh.com</strong>.
+                    </>
+                  )}
                 </li>
                 <li>
                   Cancellation requests must be received at least <strong>30 days in advance</strong> to avoid
@@ -244,7 +286,7 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
               className="mt-1"
             />
             <span className="text-sm">
-              I have read, understood, and agree to the {brandName} Essentials Terms and Conditions above.
+              I have read, understood, and agree to the {programTitle} Terms and Conditions above.
             </span>
           </label>
 

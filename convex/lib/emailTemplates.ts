@@ -14,6 +14,7 @@ import { RECURO_VIRTUAL_CARE } from "./virtualCareVendor";
 
 import { getBaseUrl } from "./env";
 import { BFL_BRAND } from "./bflBrand";
+import { RX_BRAND } from "./rxBrand";
 import {
   ESSENTIALS_BFL_GROUP_NUMBER,
   ESSENTIALS_RX_BIN,
@@ -605,6 +606,91 @@ function bflFulfillmentHtml(data: BflFulfillmentEmailData): string {
           minimum essential coverage requirement and does not cover basic medical needs. Balance for Life
           services are provided by a third-party organization. Zenn is an AI wellness companion, not a therapist
           or an emergency service.
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+export interface RxFulfillmentEmailData {
+  memberFirstName: string;
+  essentialsMemberNumber: string;
+  planName: string;
+  effectiveDate: string;
+  memberServicesPhone: string;
+  portalUrl: string;
+}
+
+/** AssureVantage Rx, powered by RxValet — the pharmacy piece of Essentials on its own. */
+function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
+  const base = data.portalUrl.replace(/\/$/, "");
+  const logoUrl = `${base}${RX_BRAND.logo}`;
+  const row = (label: string, value: string, last = false) => `
+            <tr${last ? "" : ' style="border-bottom: 1px solid #eef2f7;"'}>
+              <td style="padding: 8px 0; color: #64748b;">${label}</td>
+              <td style="padding: 8px 0; font-weight: bold; text-align: right; color: ${RX_BRAND.navy};">${value}</td>
+            </tr>`;
+  return `
+    <div style="font-family: Inter, Arial, sans-serif; max-width: 640px; margin: 0 auto; color: ${RX_BRAND.ink}; background: ${RX_BRAND.canvas};">
+      <div style="background: ${RX_BRAND.heroGradient}; background-color: ${RX_BRAND.navyMid}; padding: 30px 24px; text-align: center; border-radius: 12px 12px 0 0;">
+        <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #bfe6ff;">AssureVantage &middot; powered by RxValet</p>
+        <h1 style="margin: 0; font-size: 24px; color: #ffffff;">Welcome to AssureVantage Rx</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #dbeafe;">Over 1,000 medications at $0 &mdash; one card for your whole household</p>
+      </div>
+
+      <div style="padding: 28px 24px;">
+        <img src="${escapeHtml(logoUrl)}" alt="RxValet" width="150" style="display: block; margin: 0 0 18px; width: 150px; height: auto;" />
+        <p style="font-size: 16px; margin-bottom: 8px;">Hi ${escapeHtml(data.memberFirstName)},</p>
+        <p style="font-size: 14px; line-height: 1.7;">
+          Your AssureVantage Rx membership is confirmed and <strong>effective ${escapeHtml(data.effectiveDate)}</strong>.
+          Your welcome packet, member card and membership agreement are attached as PDFs.
+        </p>
+
+        <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 10px; padding: 18px; margin: 20px 0;">
+          <h3 style="margin-top: 0; color: ${RX_BRAND.navy}; font-size: 14px;">Show this at the pharmacy</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            ${row("Member Number", escapeHtml(data.essentialsMemberNumber))}
+            ${row("Rx BIN", ESSENTIALS_RX_BIN)}
+            ${row("Rx PCN", ESSENTIALS_RX_PCN)}
+            ${row("Rx Group", ESSENTIALS_RX_GROUP)}
+            ${row("Plan", escapeHtml(data.planName))}
+            ${row("Coverage", "Member + Household", true)}
+          </table>
+        </div>
+
+        <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 10px; padding: 20px; margin-bottom: 16px;">
+          <h3 style="margin: 0 0 10px; font-size: 15px; color: ${RX_BRAND.greenDeep};">Getting started</h3>
+          <ol style="margin: 0; padding: 0 0 0 20px; font-size: 13px; line-height: 2.0; color: #334155;">
+            <li>Present your member card at any of <strong>70,000+</strong> participating pharmacies. One card covers everyone in your household.</li>
+            <li>Check whether your medications are on the <a href="${escapeHtml(base)}/MMARX/medications" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">$0 medication list</a> &mdash; many members share it with their doctor.</li>
+            <li>After your first retail fill, routine medications move to low-cost mail order. RxValet will contact you to transfer them.</li>
+            <li>Taking something that costs more than $200? Call RxValet Customer Care at <strong>${RX_BRAND.carePhone}</strong> about Prescription Assistance.</li>
+          </ol>
+        </div>
+
+        <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 10px; padding: 20px; margin-bottom: 16px;">
+          <h3 style="margin: 0 0 10px; font-size: 15px; color: ${RX_BRAND.navy};">Also included</h3>
+          <ul style="margin: 0; padding: 0 0 0 20px; font-size: 13px; line-height: 1.9; color: #334155;">
+            <li>Thousands of other medications from $14.95 for a 90-day mail-order supply</li>
+            <li>Insulin pricing, diabetic supplies and international pharmacy sourcing</li>
+            <li>Member pricing on GLP-1 weight management medications, shipping included (<a href="${escapeHtml(base)}/MMARX/glp-1" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">see prices</a>)</li>
+          </ul>
+        </div>
+
+        <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 8px; padding: 18px; margin: 20px 0;">
+          <p style="font-size: 13px; color: #334155; margin: 0; line-height: 1.7;">
+            Pharmacy questions: RxValet Customer Care, <strong>${RX_BRAND.carePhone}</strong> or
+            <a href="mailto:${RX_BRAND.careEmail}" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">${RX_BRAND.careEmail}</a>.
+            Membership and billing: Member Services, <strong>${escapeHtml(data.memberServicesPhone)}</strong>, Mon&ndash;Fri 9am&ndash;6pm.
+          </p>
+        </div>
+      </div>
+
+      <div style="background: #eef2f7; padding: 20px 24px; border-radius: 0 0 8px 8px;">
+        <p style="font-size: 11px; color: #64748b; line-height: 1.5; margin: 0;">
+          AssureVantage Rx is a prescription savings membership and is NOT insurance. Only the doses and quantities listed
+          on the formulary are offered at $0. Pharmacy programs are provided by RxValet, a third-party organization;
+          formulary, prices and availability may change. Compounded medications are not FDA-approved.
         </p>
       </div>
     </div>
@@ -1591,6 +1677,29 @@ export const EMAIL_TEMPLATES = {
       memberFirstName: o.firstName,
       essentialsMemberNumber: "841716653",
       planName: "Balance for Life \u2014 Individual",
+      effectiveDate: sampleDate(),
+      memberServicesPhone: "844-433-2502",
+      portalUrl: getBaseUrl(),
+    }),
+  }),
+
+  "rx-fulfillment-packet": defineTemplate<RxFulfillmentEmailData>({
+    label: "AssureVantage Rx Welcome Packet (PDF)",
+    description:
+      "AssureVantage Rx (powered by RxValet) welcome email with the welcome packet and membership agreement PDFs attached.",
+    category: "member",
+    status: "live",
+    trigger:
+      "src/app/api/stripe/webhook/route.ts \u2192 checkout.session.completed (rx-* products)",
+    attachments: "essentials-pdfs",
+    render: (data) => ({
+      subject: "Welcome to AssureVantage Rx \u2014 Your Prescription Savings Card",
+      html: rxFulfillmentHtml(data),
+    }),
+    sample: (o) => ({
+      memberFirstName: o.firstName,
+      essentialsMemberNumber: "841716653",
+      planName: "AssureVantage Rx \u2014 Household",
       effectiveDate: sampleDate(),
       memberServicesPhone: "844-433-2502",
       portalUrl: getBaseUrl(),

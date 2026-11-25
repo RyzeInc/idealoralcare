@@ -1,5 +1,5 @@
 import { action, internalMutation, query, internalQuery, internalAction } from "../_generated/server";
-import { isBflSlug, isMembershipProgramSlug } from "../lib/productSlugs";
+import { essentialsCoverageForSlug, isMembershipProgramSlug, membershipProgram } from "../lib/productSlugs";
 import { ownServiceSecret } from "../lib/serviceAuth";
 import { v } from "convex/values";
 import { api, internal } from "../_generated/api";
@@ -35,7 +35,7 @@ export const resendMemberPacket = action({
   handler: async (
     ctx,
     args,
-  ): Promise<{ sent: boolean; program: "essentials" | "balance-for-life" | "oral-care"; to: string }> => {
+  ): Promise<{ sent: boolean; program: "essentials" | "balance-for-life" | "rx" | "oral-care"; to: string }> => {
     // @ts-ignore - avoid deep type instantiation
     await requireAccessAction(ctx, "support.use");
 
@@ -50,21 +50,14 @@ export const resendMemberPacket = action({
     if (!data.memberEmail) throw new Error("Member has no email address on file");
 
     const isEssentials = isMembershipProgramSlug(data.productSlug);
-    const isBfl = isBflSlug(data.productSlug);
+    const program = membershipProgram(data.productSlug) ?? "essentials";
 
     if (isEssentials) {
-      const suffix = isBfl ? "" : String(data.productSlug).slice("essentials-".length);
-      const coverageType =
-        ({
-          employee: "Employee",
-          "employee-spouse": "Employee + Spouse",
-          "employee-child": "Employee + Child",
-          "employee-family": "Employee + Family",
-        } as Record<string, string>)[suffix] ?? (isBfl ? "Individual" : "Employee");
+      const coverageType = essentialsCoverageForSlug(data.productSlug);
 
       await ctx.runAction((api as any)["legal/emailFulfillment"].sendEssentialsPacketEmail, {
       serviceSecret: ownServiceSecret(),
-        program: isBfl ? "bfl" : "essentials",
+        program,
         memberName: data.memberName,
         memberFirstName: data.memberFirstName,
         memberEmail: data.memberEmail,
@@ -94,7 +87,7 @@ export const resendMemberPacket = action({
 
     return {
       sent: true,
-      program: isBfl ? "balance-for-life" : isEssentials ? "essentials" : "oral-care",
+      program: !isEssentials ? "oral-care" : program === "bfl" ? "balance-for-life" : program,
       to: data.memberEmail,
     };
   },

@@ -31,7 +31,7 @@ import { sendViaResend } from "../lib/resend";
 import { EMAIL_TEMPLATES, isEmailTemplateId } from "../lib/emailTemplates";
 import { getBaseUrl } from "../lib/env";
 import { PROVIDER_GROUP_CODE } from "../lib/constants";
-import { isBflSlug } from "../lib/productSlugs";
+import { essentialsCoverageForSlug, membershipProgram } from "../lib/productSlugs";
 
 /** Stagger between individual sends in a mass send — ~7 emails/sec. */
 const BULK_STAGGER_MS = 150;
@@ -750,23 +750,13 @@ async function sendPacket(
         "This member has no Essentials member/group number, so the Essentials packet cannot be built. Send the standard packet instead."
       );
     }
-    const isBfl = isBflSlug(data.productSlug);
-    const suffix = String(data.productSlug ?? "").startsWith("essentials-")
-      ? String(data.productSlug).slice("essentials-".length)
-      : "employee";
-    const coverageType =
-      ({
-        employee: "Employee",
-        "employee-spouse": "Employee + Spouse",
-        "employee-child": "Employee + Child",
-        "employee-family": "Employee + Family",
-      } as Record<string, string>)[suffix] ?? "Employee";
+    const program = membershipProgram(data.productSlug) ?? "essentials";
 
-    // The same "Essentials packet" send serves standalone Balance for Life
-    // members — they get the BFL version of the packet and email.
+    // The same "Essentials packet" send serves the standalone programs —
+    // Balance for Life and AssureVantage Rx members get their own packet and email.
     const res: any = await ctx.runAction(api.legal.emailFulfillment.sendEssentialsPacketEmail, {
       serviceSecret: ownServiceSecret(),
-      program: isBfl ? "bfl" : "essentials",
+      program,
       memberName: data.memberName,
       memberFirstName: data.memberFirstName,
       memberEmail: context.email!,
@@ -775,7 +765,7 @@ async function sendPacket(
       bflMemberCode: data.bflMemberCode,
                   brand: data.brand,
       planName: data.planName,
-      coverageType: isBfl ? "Individual" : coverageType,
+      coverageType: essentialsCoverageForSlug(data.productSlug),
       effectiveDate: data.effectiveDate,
     });
     return res?.emailId;

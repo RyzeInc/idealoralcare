@@ -4,7 +4,7 @@ import { convexServiceSecret } from "@/lib/convex-service";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { essentialsCoverageLabel } from "@/lib/essentials-packet-pdf";
-import { isBflSlug, isMembershipProgramSlug } from "@/convex/lib/productSlugs";
+import { isMembershipProgramSlug, membershipProgram } from "@/convex/lib/productSlugs";
 import { PROVIDER_GROUP_CODE } from "@/lib/constants";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -530,12 +530,11 @@ export async function POST(req: NextRequest) {
               // action. Letting the action fetch /api/generate-*-pdf instead is
               // a Convex→Next request that Vercel Deployment Protection blocks.
               // If in-process rendering fails, the action falls back to that fetch.
-              // Essentials, or standalone Balance for Life (same program, BFL-only packet).
+              // Essentials, or a standalone piece of it (Balance for Life, AssureVantage Rx),
+              // each with its own packet.
               if (isMembershipProgramSlug(cardData.productSlug)) {
                 const packet = {
-                  program: isBflSlug(cardData.productSlug)
-                    ? ("bfl" as const)
-                    : ("essentials" as const),
+                  program: membershipProgram(cardData.productSlug) ?? "essentials",
                   memberName: cardData.memberName,
                   memberFirstName,
                   memberEmail,

@@ -57,6 +57,8 @@ export const RESERVED_PATHS = new Set([
   "success",
   "essentials",
   "oralcare",
+  // AssureVantage Rx site (assurevantage.com/MMARX); compared lower-case
+  "mmarx",
 ]);
 
 export function isReservedPath(segment: string): boolean {
