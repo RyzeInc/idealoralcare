@@ -24,8 +24,38 @@ export function isLegacyHost(host: string | null | undefined) {
   return hostname === "getidealoh.com" || hostname === "www.getidealoh.com";
 }
 
+/**
+ * NEXT_PUBLIC_CLERK_TOPOLOGY=split: each domain is the primary of its own Clerk
+ * app (getidealoh.com = the original instance, assurevantage.com = a second
+ * app), so no sign-in ever crosses domains. Unset keeps the November 18 layout
+ * (assurevantage.com primary, getidealoh.com satellite) until the cutover.
+ * NEXT_PUBLIC_ so server, proxy and browser bundles agree; it is fixed at build.
+ */
+export function isSplitClerk() {
+  return process.env.NEXT_PUBLIC_CLERK_TOPOLOGY === "split";
+}
+
+/**
+ * Per-host Clerk keys. getidealoh.com and every non-brand host (localhost,
+ * *.vercel.app) use the default NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY /
+ * CLERK_SECRET_KEY pair; assurevantage.com uses its own app's pair. Dynamic
+ * secret keys only reach auth()/currentUser() when CLERK_ENCRYPTION_KEY is set.
+ */
+export function clerkKeysForHost(host: string | null | undefined) {
+  if (!isSplitClerk() || !domainSite(host)) return {};
+  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_ASSURE;
+  const secretKey = process.env.CLERK_SECRET_KEY_ASSURE;
+  if (!publishableKey || !secretKey)
+    throw new Error(
+      "NEXT_PUBLIC_CLERK_TOPOLOGY=split requires NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_ASSURE and CLERK_SECRET_KEY_ASSURE for assurevantage.com",
+    );
+  return { publishableKey, secretKey };
+}
+
 export function domainClerkOptions(host: string | null | undefined) {
   if (isLegacyHost(host)) {
+    if (isSplitClerk())
+      return { signInUrl: "/health/sign-in", signUpUrl: "/health/sign-up" };
     return {
       isSatellite: true,
       domain: "getidealoh.com",
@@ -49,9 +79,17 @@ export function domainEntryPath(host: string, pathname: string): string | null {
   return null;
 }
 
+/** Staff consoles sign in through the AssureVantage Clerk app; getidealoh.com has no staff accounts. */
+export function isStaffPath(pathname: string): boolean {
+  return ["/admin", "/partner", "/access"].some(
+    (root) => pathname === root || pathname.startsWith(`${root}/`),
+  );
+}
+
 /** Every AssureVantage page, including sign-in and checkout, belongs on assurevantage.com. */
 export function marketingRedirectOrigin(host: string, pathname: string): string | null {
   if (!isLegacyHost(host)) return null;
+  if (isSplitClerk() && isStaffPath(pathname)) return ASSURE_ORIGIN;
   if (pathname !== "/assurevantage" && !pathname.startsWith("/assurevantage/")) return null;
   return ASSURE_ORIGIN;
 }

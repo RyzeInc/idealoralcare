@@ -98,13 +98,31 @@ export function AssureFooter() {
           </div>
         </div>
         <div className={styles.footerBottom}>
-          <p>
-            These membership programs are not insurance and do not replace
-            medical or dental insurance. Included services, discounts,
-            eligibility and effective dates follow your selected membership’s
-            terms. Oral Care is a separate purchase from Essentials; Balance for
-            Life is included with Essentials.
-          </p>
+          <div style={{ display: "grid", gap: 8, maxWidth: 850 }}>
+            <p>
+              These membership programs are not insurance and do not replace
+              medical or dental insurance. Included services, discounts,
+              eligibility and effective dates follow your selected membership’s
+              terms. Oral Care is a separate purchase from Essentials; Balance
+              for Life is included with Essentials.
+            </p>
+            <p>
+              Oral Care dental discount plan: THIS PLAN IS NOT INSURANCE and is
+              not intended to replace health insurance. This plan does not meet
+              the minimum creditable coverage requirements under M.G.L. c.111M
+              and 956 CMR 5.00 and is not a Qualified Health Plan under the
+              Affordable Care Act. The range of discounts varies by type of
+              provider and service. The plan does not pay providers directly;
+              members pay for all services at the discounted rate from
+              participating providers. A written list of participating
+              providers is available upon request. You may cancel within 30 days
+              after the effective date or receipt of membership materials
+              (whichever is later) for a full refund. Discount Plan
+              Organization and administrator: Careington International
+              Corporation, 7400 Gaylord Parkway, Frisco, TX 75034;
+              800-441-0380. Not available in Vermont or Washington.
+            </p>
+          </div>
           <div className={styles.footerLegal}>
             <Link href="/assurevantage/terms">Terms & disclosures</Link>
             <Link href="/assurevantage/privacy">Privacy</Link>

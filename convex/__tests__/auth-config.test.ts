@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
-test("primary and satellite sessions use the same production trust boundary", async () => {
+test("both production Clerk issuers are trusted, whether they are one instance or two apps", async () => {
   vi.stubEnv("CLERK_JWT_ISSUER_DOMAIN", "https://clerk.getidealoh.com");
   const config = (await import("../auth.config")).default;
   expect(config.providers).toEqual([

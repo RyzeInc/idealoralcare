@@ -23,7 +23,6 @@ import {
 import {
   SERVICES,
   ASSURE_FAQS,
-  START_DATE_NOTE,
   BFL_SESSION_NOTE,
   type ServiceKey,
 } from "@/lib/assure-content";
@@ -189,7 +188,7 @@ export function AssureHome() {
             </div>
             <p className={styles.fine}>
               Membership programs, not insurance. Choose individual services or
-              a bundle of benefits. Eligibility and program terms apply.
+              a bundle of benefits.
             </p>
           </div>
           <div>
@@ -285,7 +284,7 @@ export function AssureHome() {
                 path: "balance-for-life",
                 title: "Balance for Life",
                 icon: Brain,
-                copy: "Mental wellbeing support, live help and short-term counseling as a standalone membership.",
+                copy: "Mental wellbeing support, live help and up to ten free initial sessions per life event as a standalone membership.",
                 note: "Already included if you choose Essentials.",
               },
               {
@@ -457,16 +456,6 @@ export function ServicePage({ serviceKey }: { serviceKey: ServiceKey }) {
           </div>
         </div>
       </section>
-      <section className={`${styles.section} ${styles.tinted}`}>
-        <div className={`${styles.container} ${styles.narrow}`}>
-          <h2>A few things to understand.</h2>
-          <p>{s.limits}</p>
-          <div className={styles.notice}>
-            <h3>Your benefit start date</h3>
-            <p>{START_DATE_NOTE}</p>
-          </div>
-        </div>
-      </section>
       <SiteMarketing feature="faq">
         <section className={styles.section}>
           <div className={`${styles.container} ${styles.narrow}`}>
@@ -562,7 +551,9 @@ export function ProgramPage({
         </SiteMarketing>
       ))}
       <section className={`${styles.section} ${styles.tinted}`}>
-        <div className={`${styles.container} ${styles.gridTwo}`}>
+        <div
+          className={`${styles.container} ${essentials ? styles.narrow : styles.gridTwo}`}
+        >
           <div>
             <h2>Membership that’s easy to understand.</h2>
             <ul className={styles.list}>
@@ -586,15 +577,15 @@ export function ProgramPage({
               </li>
             </ul>
           </div>
-          <div className={styles.notice}>
-            <h3>Before arranging care</h3>
-            <p>{START_DATE_NOTE}</p>
-            <p>
-              {essentials
-                ? "Provider rules, eligible services and exclusions apply. Review your membership agreement and provider instructions."
-                : "The dental discount program is not available in Vermont or Washington. Review your membership agreement and program disclosures."}
-            </p>
-          </div>
+          {!essentials && (
+            <div className={styles.notice}>
+              <h3>Availability</h3>
+              <p>
+                The dental discount program is not available in Vermont or
+                Washington.
+              </p>
+            </div>
+          )}
         </div>
       </section>
       <SiteMarketing feature="faq">
@@ -670,10 +661,6 @@ function ServiceDetails({ serviceKey }: { serviceKey: ServiceKey }) {
               ))}
             </ol>
           </div>
-        </div>
-        <div className={styles.notice}>
-          <h3>A few things to understand</h3>
-          <p>{service.limits}</p>
         </div>
         <SiteMarketing feature="faq">
           <h3>Questions about {service.label.toLowerCase()}?</h3>

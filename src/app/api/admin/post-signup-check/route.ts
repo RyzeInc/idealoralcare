@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { ConvexHttpClient } from "convex/browser";
 import { convexServiceSecret } from "@/lib/convex-service";
 import { api } from "@/convex/_generated/api";
+import { clerkAppForHost, clerkSecretForApp } from "@/lib/clerk-apps";
 
 const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 
@@ -13,9 +14,10 @@ export async function GET(request: Request) {
       return Response.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Get user from Clerk
+    // Get user from the Clerk app this host signs in with
+    const secret = clerkSecretForApp(clerkAppForHost(request.headers.get("host")));
     const clerkRes = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
-      headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
+      headers: { Authorization: `Bearer ${secret}` },
     });
 
     if (!clerkRes.ok) {

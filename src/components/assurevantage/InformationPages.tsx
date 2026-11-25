@@ -87,10 +87,6 @@ export function HowItWorks() {
               Each provider has its own instructions, and your membership
               materials help you use them.
             </p>
-            <div className={styles.notice}>
-              <h3>Check your effective date</h3>
-              <p>{START_DATE_NOTE}</p>
-            </div>
           </div>
           <ol className={styles.steps}>
             <li>
@@ -186,8 +182,7 @@ export function CompareMemberships() {
           </div>
           <p className={styles.fine} style={{ marginTop: 20 }}>
             A dash means that service is not included in that standalone
-            membership. Provider eligibility, availability and program terms
-            apply. Prices and household tiers are shown in the catalog.
+            membership. Prices and household tiers are shown in the catalog.
           </p>
           <div className={styles.actions}>
             <Link className={styles.button} href="/assurevantage/program-plans">
@@ -282,9 +277,6 @@ export function ResourceArticle({ slug }: { slug: string }) {
               <p>{copy}</p>
             </section>
           ))}
-          <div className={styles.notice} style={{ marginTop: 32 }}>
-            <p>{START_DATE_NOTE}</p>
-          </div>
           <div className={styles.actions}>
             <Link className={styles.button} href={assureServiceHref(g.key)}>
               Explore {SERVICES[g.key].label.toLowerCase()}{" "}
@@ -294,11 +286,6 @@ export function ResourceArticle({ slug }: { slug: string }) {
               Get help
             </Link>
           </div>
-          <p className={styles.fine}>
-            This guide explains membership use. Your selected program’s current
-            agreement and provider instructions govern access, eligibility and
-            included services.
-          </p>
         </div>
       </article>
     </main>
@@ -334,8 +321,6 @@ export function AboutPage() {
             <p>
               These programs provide specified services and discounts. They are
               not insurance and do not replace medical or dental insurance.
-              Review the relevant membership terms and check your benefit
-              effective date.
             </p>
             <Link href="/assurevantage/compare" className={styles.textLink}>
               See what each membership includes <ArrowRight size={16} />

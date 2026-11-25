@@ -6,6 +6,15 @@ function isLoopback(url: string): boolean {
 }
 
 /**
+ * Base URL for AssureVantage links (staff and broker invitations). The AssureVantage
+ * Clerk app only accepts sign-ups on assurevantage.com, so these never use getBaseUrl().
+ */
+export function getAssureBaseUrl(): string {
+  if (process.env.NEXT_PUBLIC_APP_ENV === "development") return DEV_URL;
+  return "https://www.assurevantage.com";
+}
+
+/**
  * Return the app base URL based on the current environment.
  * Production is detected via NEXT_PUBLIC_APP_ENV or NEXT_PUBLIC_APP_URL.
  *

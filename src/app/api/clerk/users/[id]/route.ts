@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { clerkSecretsForHost } from '@/lib/clerk-apps';
 
 /**
  * GET /api/clerk/users/[id]
@@ -19,22 +20,29 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!process.env.CLERK_SECRET_KEY) {
+  // The user may live in either Clerk app (members on getidealoh.com, staff and
+  // AssureVantage members on assurevantage.com): try this host's app, then the other.
+  const candidates = clerkSecretsForHost(req.headers.get('host'));
+  if (candidates.length === 0) {
     return NextResponse.json({ error: 'Clerk API not configured' }, { status: 500 });
   }
 
   const { id } = await params;
 
-  const [userRes, sessionsRes] = await Promise.all([
-    fetch(`https://api.clerk.com/v1/users/${id}`, {
-      headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-    }),
-    fetch(`https://api.clerk.com/v1/sessions?user_id=${id}&limit=5&status=active`, {
-      headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-    }),
-  ]);
+  let userRes: Response | null = null;
+  let sessionsRes: Response | null = null;
+  for (const { secret } of candidates) {
+    const headers = { Authorization: `Bearer ${secret}` };
+    const [found, sessions] = await Promise.all([
+      fetch(`https://api.clerk.com/v1/users/${id}`, { headers }),
+      fetch(`https://api.clerk.com/v1/sessions?user_id=${id}&limit=5&status=active`, { headers }),
+    ]);
+    userRes = found;
+    sessionsRes = sessions;
+    if (found.status !== 404) break;
+  }
 
-  if (userRes.status === 404) {
+  if (!userRes || !sessionsRes || userRes.status === 404) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
   if (!userRes.ok) {

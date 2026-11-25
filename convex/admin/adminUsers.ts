@@ -5,7 +5,8 @@ import { internal } from "../_generated/api";
 import { requireAccess, requireAuth, requireCallerAccess, requireStaffAdmin } from "../lib/authGuards";
 import { hasAnyPortalPermission, resolveAccess } from "../lib/access/resolve";
 import { assertOwnersRemain, reconcileStaffFromAdmin } from "../lib/access/provision";
-import { getBaseUrl } from "../lib/env";
+import { getAssureBaseUrl } from "../lib/env";
+import { assureClerkSecret } from "../lib/clerkInstance";
 import { autoGrantFreeAccess } from "./grantFreeAccess";
 import { recordAdminAction } from "./adminAudit";
 
@@ -395,7 +396,8 @@ async function createClerkInvitation(opts: {
   recipientEmail: string;
   redirectUrl: string;
 }): Promise<{ ok: boolean; clerkInvitationId?: string; error?: string }> {
-  const secret = process.env.CLERK_SECRET_KEY;
+  // Staff, brokers and partners sign in on assurevantage.com (its own Clerk app).
+  const secret = assureClerkSecret();
   if (!secret) {
     return { ok: false, error: "CLERK_SECRET_KEY not configured" };
   }
@@ -426,7 +428,7 @@ async function createClerkInvitation(opts: {
  * Revoke all pending Clerk invitations for an email so a new one can be created.
  */
 async function revokeClerkInvitationsForEmail(email: string): Promise<void> {
-  const secret = process.env.CLERK_SECRET_KEY;
+  const secret = assureClerkSecret();
   if (!secret) return;
 
   const listRes = await fetch(
@@ -494,8 +496,7 @@ export const inviteAdmin = action({
 
     const token = `adm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000; // 30 days
-    const baseUrl = getBaseUrl();
-    const signUpUrl = `${baseUrl}/health/sign-up`;
+    const signUpUrl = `${getAssureBaseUrl()}/assurevantage/sign-up`;
 
     const inviteId = await ctx.runMutation(
       internal.admin.adminUsers._createAdminInvite,
@@ -545,8 +546,7 @@ export const resendAdminInvite = action({
 
     const token = `adm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
-    const baseUrl = getBaseUrl();
-    const signUpUrl = `${baseUrl}/health/sign-up`;
+    const signUpUrl = `${getAssureBaseUrl()}/assurevantage/sign-up`;
 
     await ctx.runMutation(internal.admin.adminUsers._updateAdminInviteToken, {
       inviteId: args.inviteId,

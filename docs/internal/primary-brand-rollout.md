@@ -34,3 +34,29 @@ Since the November 18 domain swap, the AssureVantage public checkout and receipt
 
 
 Convex must trust both `https://clerk.getidealoh.com` and `https://clerk.assurevantage.com` with audience `convex`. On November 5 their public OpenID endpoints reported distinct issuers and identical JWKS signing keys (the same Clerk instance). Adding the satellite to the explicit production issuer allowlist addresses the reported “No auth provider found matching the given token” failure. Since November 18 `clerk.assurevantage.com` is the primary issuer and `clerk.getidealoh.com` the satellite issuer; both remain on the allowlist. Do not accept arbitrary token issuers. The authentication gate now wraps the entire admin shell, including the sidebar and command palette. Deploy `convex/auth.config.ts` to the production Convex deployment as well as deploying the frontend; a frontend-only release cannot update the trusted issuers. Verify a signed-in administrator on each domain after deployment. No live admin session or charge was used for local validation.
+
+## Separate Clerk apps per domain (prepared November 25, 2026; not yet live)
+
+The satellite layout makes every getidealoh.com sign-in bounce through assurevantage.com and back (about seven redirects). No member uses both brands, so the owner chose to give each domain its own Clerk app. The code is shipped dormant: nothing changes until `NEXT_PUBLIC_CLERK_TOPOLOGY=split` is set and the app is rebuilt, so it can deploy before the Clerk dashboard cutover. When the flag is off, the November 18 satellite behavior above still applies.
+
+**Target topology**
+- Original Clerk instance: getidealoh.com is its primary again (Frontend API `clerk.getidealoh.com`). All existing members keep their Clerk IDs, so Convex rows (`customerId` etc.) and Stripe metadata stay valid. Legacy employers (`/employer/*`) also sign in here.
+- New AssureVantage Clerk app: assurevantage.com is its primary (`clerk.assurevantage.com`). Admins, brokers and partners sign in here; roles live in Convex, so they still see legacy members' data. `/admin`, `/partner` and `/access` on getidealoh.com redirect to assurevantage.com.
+- An AssureVantage visitor never reaches a getidealoh.com URL, and a getidealoh.com member never leaves getidealoh.com to sign in. Owner confirmed (Nov 25) there are no real AssureVantage members yet, only admins/brokers/test accounts, so there is no member migration.
+
+**How the code selects the app** (`src/lib/site-domains.ts`, `src/proxy.ts`, `DomainClerkProvider.tsx`, `src/lib/clerk-apps.ts`, `convex/lib/clerkInstance.ts`)
+- Next.js picks the publishable/secret key per host (`clerkKeysForHost`); `CLERK_ENCRYPTION_KEY` is required for the per-host secret to reach `auth()`. The assurevantage.com branch throws if its keys are missing instead of silently using the other app's.
+- Convex picks the secret from the caller's token issuer. `CLERK_SECRET_KEY_ASSURE` unset means both names resolve to the one original secret, so Convex code is safe to deploy before the cutover. Staff/broker invitations are created in the AssureVantage app and now redirect to `assurevantage.com/assurevantage/sign-up`. Employer-paid eligibility invitations stay on the original app.
+- `/api/clerk/webhook` accepts either app's signature (`CLERK_WEBHOOK_SECRET`, `CLERK_WEBHOOK_SECRET_ASSURE`). `/api/clerk/users` lists the host's own app (`?app=legacy|assure` overrides); `/api/clerk/users/[id]` tries the host's app, then the other.
+- `convex/auth.config.ts` trusts both issuers in either layout. Both apps need a JWT template named `convex` (audience `convex`) with the same claims.
+
+**Cutover checklist (owner, low-traffic window; a domain belongs to one Clerk instance at a time, so AssureVantage sign-in is briefly unavailable)**
+1. Deploy the Convex backend (new modules, `auth.config.ts`) and the frontend with the flag unset.
+2. Original app: move the primary back to getidealoh.com, remove the satellite, release assurevantage.com. (Clerk support may be needed; confirm how the Nov 18 swap was done.)
+3. Create the AssureVantage production app on assurevantage.com: `convex` JWT template, its own Google OAuth credentials, email branding, webhook endpoint `/api/clerk/webhook`, password/session settings matching the original; point its `clerk.`/`accounts.`/mail DNS records.
+4. Vercel: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` = original app's key for `clerk.getidealoh.com`, the `*_ASSURE` keys and webhook secret, `CLERK_ENCRYPTION_KEY`, `NEXT_PUBLIC_CLERK_TOPOLOGY=split`; Convex: `CLERK_SECRET_KEY` and `CLERK_SECRET_KEY_ASSURE`. Redeploy.
+5. Have each admin/broker/partner sign up on assurevantage.com with their existing email and verify it, then run `npx convex run admin/staffRelink:relinkStaffByEmail '{"email":"..."}'` per person. It moves `adminUsers`, `accessProfiles`, `distributionPartners` and `partnerLeaders` rows to the new Clerk ID and refuses to merge into existing rows. Other places that stored a staff Clerk ID as a plain string (for example CRM owner fields) are not rewritten.
+6. Verify on each domain: sign-in/sign-up/forgot-password with no cross-domain redirect, Convex-backed pages load (token accepted), admin and broker access resolves, a new sign-up fires the webhook, Stripe checkout succeeds.
+7. Rollback: clear the flag, restore the original app's keys and the satellite in Clerk, redeploy. Not instant, so avoid late-day cutovers.
+
+The satellite code (`SatelliteAuthRedirect`, cross-origin branches in `auth-return.ts`, `PRIMARY_AUTH_ORIGIN`) stays until the cutover is verified, so rollback remains possible. Remove it afterwards.

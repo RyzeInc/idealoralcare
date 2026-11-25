@@ -12,7 +12,7 @@ import {
   type CatalogProduct,
 } from "@/lib/health-plans/types";
 import { isEssentialsSlug, isBflSlug } from "@/convex/lib/productSlugs";
-import { assureProductName, START_DATE_NOTE } from "@/lib/assure-content";
+import { assureProductName } from "@/lib/assure-content";
 import { useSiteThemeOptional } from "@/components/providers/SiteThemeProvider";
 import { AssureLink as Link } from "./AssureLink";
 import styles from "./experience.module.css";
@@ -306,11 +306,9 @@ export default function OfferingCatalog({ focus }: { focus?: "oral" }) {
           </div>
           <div className={styles.notice}>
             <h3>Before you enroll</h3>
-            <p>{START_DATE_NOTE}</p>
             <p>
-              Membership programs, not insurance. Review your selected agreement
-              for family eligibility, provider rules and cancellation rights.
-              The final billing method and total are confirmed before payment.
+              Membership programs, not insurance. The final billing method and
+              total are confirmed before payment.
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { domainSite, domainEntryPath, domainClerkOptions, isLegacyHost, marketingRedirectOrigin, ASSURE_ORIGIN, LEGACY_ORIGIN, PRIMARY_AUTH_ORIGIN } from "../site-domains";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { clerkKeysForHost, isSplitClerk, domainSite, domainEntryPath, domainClerkOptions, isLegacyHost, marketingRedirectOrigin, ASSURE_ORIGIN, LEGACY_ORIGIN, PRIMARY_AUTH_ORIGIN } from "../site-domains";
 import { safeAuthReturn, isSatelliteAuthReturn } from "../auth-return";
 
 describe("AssureVantage domain routing", () => {
@@ -78,4 +78,44 @@ test("every AssureVantage page on getidealoh.com moves to assurevantage.com", ()
   }
   expect(marketingRedirectOrigin("www.getidealoh.com", "/health/checkout")).toBeNull();
   expect(marketingRedirectOrigin("www.assurevantage.com", "/assurevantage/sign-in")).toBeNull();
+});
+
+describe("split Clerk apps (NEXT_PUBLIC_CLERK_TOPOLOGY=split)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const split = () => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_TOPOLOGY", "split");
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_ASSURE", "pk_live_assure");
+    vi.stubEnv("CLERK_SECRET_KEY_ASSURE", "sk_live_assure");
+  };
+
+  test("is off unless the flag is set", () => {
+    expect(isSplitClerk()).toBe(false);
+    expect(clerkKeysForHost("www.assurevantage.com")).toEqual({});
+  });
+  test("getidealoh.com is its own primary: no satellite, relative sign-in pages, default keys", () => {
+    split();
+    expect(isSplitClerk()).toBe(true);
+    expect(domainClerkOptions("www.getidealoh.com")).toEqual({ signInUrl: "/health/sign-in", signUpUrl: "/health/sign-up" });
+    expect(clerkKeysForHost("www.getidealoh.com")).toEqual({});
+    expect(clerkKeysForHost("localhost")).toEqual({});
+  });
+  test("assurevantage.com signs in with its own Clerk app's keys", () => {
+    split();
+    expect(domainClerkOptions("www.assurevantage.com")).toEqual({ signInUrl: "/assurevantage/sign-in", signUpUrl: "/assurevantage/sign-up" });
+    for (const host of ["assurevantage.com", "www.assurevantage.com"])
+      expect(clerkKeysForHost(host)).toEqual({ publishableKey: "pk_live_assure", secretKey: "sk_live_assure" });
+  });
+  test("fails loudly rather than signing AssureVantage users into the wrong app", () => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_TOPOLOGY", "split");
+    expect(() => clerkKeysForHost("www.assurevantage.com")).toThrow(/CLERK_SECRET_KEY_ASSURE/);
+  });
+  test("staff consoles live on assurevantage.com only", () => {
+    expect(marketingRedirectOrigin("www.getidealoh.com", "/admin")).toBeNull();
+    split();
+    for (const path of ["/admin", "/admin/hierarchy", "/partner", "/partner/links", "/access", "/access/invite"])
+      expect(marketingRedirectOrigin("www.getidealoh.com", path)).toBe(ASSURE_ORIGIN);
+    for (const path of ["/administrator", "/health/dashboard", "/employer/upload", "/accessories"])
+      expect(marketingRedirectOrigin("www.getidealoh.com", path)).toBeNull();
+    expect(marketingRedirectOrigin("www.assurevantage.com", "/admin")).toBeNull();
+  });
 });

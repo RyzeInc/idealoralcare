@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { clerkAppForHost, clerkSecretForApp } from '@/lib/clerk-apps';
 
 /**
  * GET /api/clerk/users
@@ -30,7 +31,15 @@ export async function GET(req: NextRequest) {
     const createdAfter = searchParams.get('created_after');
     const createdBefore = searchParams.get('created_before');
 
-    if (!process.env.CLERK_SECRET_KEY) {
+    // Which Clerk app to list: this host's own by default; ?app=legacy|assure
+    // selects the other (getidealoh.com members vs. staff/AssureVantage users).
+    const requestedApp = searchParams.get('app');
+    const app =
+      requestedApp === 'legacy' || requestedApp === 'assure'
+        ? requestedApp
+        : clerkAppForHost(req.headers.get('host'));
+    const secret = clerkSecretForApp(app);
+    if (!secret) {
       return NextResponse.json(
         { error: 'Clerk API not configured' },
         { status: 500 }
@@ -49,7 +58,7 @@ export async function GET(req: NextRequest) {
     const clerkResponse = await fetch(clerkUrl.toString(), {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}`,
+        Authorization: `Bearer ${secret}`,
         'Content-Type': 'application/json',
       },
     });

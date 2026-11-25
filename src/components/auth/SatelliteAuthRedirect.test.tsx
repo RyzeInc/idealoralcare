@@ -89,6 +89,24 @@ describe("getidealoh.com satellite account entry", () => {
     expect(screen.getByText("Credentials")).toBeTruthy();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
+  test("with separate Clerk apps getidealoh.com signs in on its own page, with no redirect", () => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_TOPOLOGY", "split");
+    try {
+      for (const mode of ["sign-in", "sign-up", "reset"] as const) {
+        const view = render(
+          <SatelliteAuthRedirect mode={mode}>
+            <div>Credentials</div>
+          </SatelliteAuthRedirect>,
+        );
+        expect(screen.getByText("Credentials")).toBeTruthy();
+        expect(screen.queryByRole("status")).toBeNull();
+        view.unmount();
+      }
+      expect(mocks.replace).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   test("waits for Clerk to load before redirecting", () => {
     mocks.loaded = false;
     render(

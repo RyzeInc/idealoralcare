@@ -18,9 +18,14 @@ const PROD_CLERK = "https://clerk.getidealoh.com";
 const PROD_SATELLITE_CLERK = "https://clerk.assurevantage.com";
 
 /**
- * Satellite sessions use their own issuer URL, signed by the same Clerk
- * instance as the primary domain. Keep the production allowlist explicit;
- * never accept arbitrary issuers or mix the development app into production.
+ * Both production issuers stay trusted whichever Clerk topology is live:
+ *  - satellite layout (before the split): one Clerk instance, two issuer URLs;
+ *  - split layout: clerk.getidealoh.com is the original app (members) and
+ *    clerk.assurevantage.com is a separate app (staff, brokers, AssureVantage),
+ *    each with its own signing keys. Convex fetches each issuer's JWKS itself.
+ * Keep the production allowlist explicit; never accept arbitrary issuers or mix
+ * the development app into production. Both apps need a JWT template named
+ * "convex" (audience "convex").
  */
 const issuer = process.env.CLERK_JWT_ISSUER_DOMAIN;
 const productionIssuers = [PROD_CLERK, PROD_SATELLITE_CLERK];

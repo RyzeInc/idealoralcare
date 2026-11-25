@@ -86,6 +86,54 @@ test("Ideal's existing member sign-in keeps its relative return path on the sate
   );
 });
 
+test("split Clerk apps: each domain signs in with its own app and nothing is a satellite", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_TOPOLOGY", "split");
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_ASSURE", "pk_live_assure");
+  vi.stubEnv("CLERK_SECRET_KEY_ASSURE", "sk_live_assure");
+  try {
+    const legacy = await proxy(
+      new NextRequest("https://www.getidealoh.com/health/dashboard"),
+      event,
+    );
+    expect(mocks.options).toHaveBeenLastCalledWith({
+      signInUrl: "/health/sign-in",
+      signUpUrl: "/health/sign-up",
+    });
+    const target = new URL(legacy!.headers.get("location")!);
+    expect(target.origin).toBe("https://www.getidealoh.com");
+    expect(target.pathname).toBe("/health/sign-in");
+
+    await proxy(
+      new NextRequest("https://www.assurevantage.com/assurevantage/dashboard"),
+      event,
+    );
+    expect(mocks.options).toHaveBeenLastCalledWith({
+      signInUrl: "/assurevantage/sign-in",
+      signUpUrl: "/assurevantage/sign-up",
+      publishableKey: "pk_live_assure",
+      secretKey: "sk_live_assure",
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("split Clerk apps: staff consoles requested on getidealoh.com move to assurevantage.com", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_TOPOLOGY", "split");
+  try {
+    const response = await proxy(
+      new NextRequest("https://www.getidealoh.com/admin/hierarchy?tab=sites"),
+      event,
+    );
+    expect(response!.headers.get("location")).toBe(
+      "https://www.assurevantage.com/admin/hierarchy?tab=sites",
+    );
+    expect(mocks.options).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test("public webhook endpoints do not start a satellite auth handshake", async () => {
   const response = await proxy(
     new NextRequest("https://www.assurevantage.com/api/stripe/webhook", {

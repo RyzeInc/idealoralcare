@@ -8,7 +8,7 @@ export const ASSURE_DESCRIPTION =
 export const START_DATE_NOTE =
   "Your welcome packet and member card show your benefit effective date. Enrollment and payment confirmation do not mean every provider service is immediately available. Check that date before arranging care.";
 export const BFL_SESSION_NOTE =
-  "Up to 10 short-term counseling sessions per life event, subject to the program’s terms and provider availability.";
+  "Up to Ten Free Initial Sessions per Life Event";
 export type ServiceKey =
   | "virtual-care"
   | "labs"
@@ -26,7 +26,6 @@ export type Service = {
   included: string;
   items: string[];
   steps: string[];
-  limits: string;
   faq: [string, string][];
 };
 export const SERVICES: Record<ServiceKey, Service> = {
@@ -50,16 +49,14 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Register with Recuro and choose the appropriate visit type.",
       "Speak with a clinician or submit your dermatology information, then follow their care instructions.",
     ],
-    limits:
-      "Virtual visits cannot replace all in-person care. Appointment availability, clinical eligibility and prescription rules apply. Medication, testing or treatment outside the included service may have separate costs. This is not emergency care.",
     faq: [
       [
         "Is this the same as teledentistry?",
         "No. Recuro provides virtual medical care through Essentials. Oral Care includes a separate virtual dental consultation service.",
       ],
       [
-        "Are my prescriptions included?",
-        "A clinician may prescribe when appropriate. The prescription itself is subject to pharmacy pricing and the RxValet program; receiving a prescription does not guarantee a no-cost medication.",
+        "Can I get a prescription through a virtual visit?",
+        "When appropriate, a clinician can prescribe, and you can fill it at a participating pharmacy with your RxValet savings.",
       ],
     ],
   },
@@ -83,8 +80,6 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Confirm that the ordered tests and chosen location participate in the program.",
       "Give the lab your Essentials member number and follow the QuestSelect instructions in your packet.",
     ],
-    limits:
-      "Eligible tests must follow QuestSelect’s ordering and processing rules. Tests or services outside the program may be billed separately. Confirm eligibility before testing; an Essentials membership does not make every possible test free.",
     faq: [
       [
         "Can I walk in and request any test?",
@@ -102,30 +97,28 @@ export const SERVICES: Record<ServiceKey, Service> = {
     eyebrow: "RxValet · Included in Essentials",
     image: "pharmacy-pic.png",
     intro:
-      "RxValet combines an eligible medication program with prescription discounts. Check the current medication list and pharmacy instructions to understand what you will pay.",
+      "RxValet brings a no-cost generic medication list and prescription savings together in one program. Use your RxValet card at participating pharmacies.",
     included:
-      "Included with Essentials. Eligibility and medication availability are determined by the current RxValet program.",
+      "Included with Essentials.",
     items: [
-      "An eligible no-cost generic medication list",
-      "Savings on other eligible prescriptions",
-      "Program instructions for participating pharmacies and available delivery options",
+      "A no-cost generic medication list",
+      "Savings on other prescriptions",
+      "Participating pharmacies and delivery options",
       "Support for checking a medication before filling it",
     ],
     steps: [
       "Register using the RxValet instructions in your Essentials welcome packet.",
-      "Check your medication against the current formulary and confirm pharmacy participation.",
-      "Present the correct RxValet card before the prescription is processed and confirm the final price.",
+      "Look up your medication on the formulary and choose a participating pharmacy.",
+      "Present your RxValet card before the prescription is processed.",
     ],
-    limits:
-      "Not every medication is included or available at no cost. Formulary, pharmacy, delivery and clinical requirements apply. Specialty, brand-name, weight-management and other medications may have separate eligibility rules and costs. Confirm current pricing directly with RxValet.",
     faq: [
       [
         "Does this replace my health insurance?",
         "No. This is a membership benefit and prescription savings program, not insurance.",
       ],
       [
-        "Why might a medication still cost money?",
-        "It may be outside the included list or subject to different program terms. Check the current formulary and final pharmacy price before filling it.",
+        "How do I see what I’ll pay?",
+        "Look up your medication on the RxValet formulary before you fill it. Generics on the no-cost list are $0, and other prescriptions get program savings.",
       ],
     ],
   },
@@ -135,7 +128,7 @@ export const SERVICES: Record<ServiceKey, Service> = {
     eyebrow: "Balance for Life · Standalone or included in Essentials",
     image: "mental-health-pic.png",
     intro:
-      "A place to start when you need someone to talk to. Balance for Life brings live support, short-term counseling and an app for everyday wellbeing together.",
+      "A place to start when you need someone to talk to. Balance for Life brings live support, up to ten free initial sessions per life event and an app for everyday wellbeing together.",
     included:
       "Included with Essentials, or available as its own monthly membership. You do not need to purchase it twice.",
     items: [
@@ -149,8 +142,6 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Download the Balance for Life app or use the support contact in your welcome packet.",
       "Use your assigned member code to access eligible support and request counseling when needed.",
     ],
-    limits:
-      "Zenn is an AI wellness companion, not a licensed therapist or an emergency service. Longer-term, inpatient, residential or other referred treatment may have additional costs. Availability and program terms apply. For immediate danger or a medical emergency, call emergency services.",
     faq: [
       [
         "Is Balance for Life already in Essentials?",
@@ -182,8 +173,6 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Open Oral Scan and follow the photo and lighting instructions.",
       "Review the report and discuss concerns with a licensed dental professional.",
     ],
-    limits:
-      "A screening report is not a diagnosis and does not replace dental examinations, X-rays or treatment. Photo quality and visible surfaces limit what can be assessed. A scan cannot rule out all dental conditions.",
     faq: [
       [
         "Do I need special equipment?",
@@ -215,8 +204,6 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Request a consultation using the program’s phone or online service.",
       "Follow the dentist’s guidance, including any recommendation for an in-person visit.",
     ],
-    limits:
-      "Consultations do not include in-person procedures such as cleanings, fillings or extractions. Prescriptions depend on clinical assessment and applicable rules. Availability and program terms apply. Urgent or dangerous symptoms may require emergency services.",
     faq: [
       [
         "Can a virtual visit fix a tooth?",
@@ -248,8 +235,6 @@ export const SERVICES: Record<ServiceKey, Service> = {
       "Ask for the current member fee for your planned treatment before scheduling.",
       "Present your member information and pay the provider directly at the discounted rate.",
     ],
-    limits:
-      "Savings vary by provider, location and procedure. The program does not pay claims or guarantee a particular saving. This dental discount program is not available in Vermont or Washington. Provider participation may change.",
     faq: [
       [
         "Will any dentist accept it?",
@@ -275,7 +260,6 @@ export const ASSURE_FAQS: [string, string][] = [
     "Is this health insurance?",
     "No. These are membership programs providing access to specified services and discounts. They do not replace major medical or dental insurance. Review the terms for the membership you select.",
   ],
-  ["When can I use my benefits?", START_DATE_NOTE],
   [
     "Can my family join?",
     "Essentials has individual, spouse, child and family options. Oral Care offers individual and family options. Family eligibility and access follow each program’s membership terms. Check your selected tier before enrolling.",
@@ -305,7 +289,7 @@ export const ASSURE_PAGES: Record<
   "balance-for-life": {
     title: "Balance for Life",
     description:
-      "Mental wellbeing, live support and short-term counseling. Available on its own and included with Essentials.",
+      "Mental wellbeing, live support and up to ten free initial sessions per life event. Available on its own and included with Essentials.",
   },
   oralcare: {
     title: "Oral Care membership",

@@ -5,6 +5,7 @@ import { useAuth, useClerk } from "@clerk/nextjs";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   isLegacyHost,
+  isSplitClerk,
   LEGACY_ORIGIN,
   PRIMARY_AUTH_ORIGIN,
 } from "@/lib/site-domains";
@@ -24,7 +25,8 @@ export function SatelliteAuthRedirect({
   mode: "sign-in" | "sign-up" | "checkout" | "reset";
 }) {
   const host = useSyncExternalStore(subscribe, getHost, getServerHost);
-  const satellite = isLegacyHost(host);
+  // With separate Clerk apps (split topology) getidealoh.com signs in on its own pages.
+  const satellite = isLegacyHost(host) && !isSplitClerk();
   const { isLoaded, isSignedIn } = useAuth();
   const clerk = useClerk();
   const clerkLoaded = clerk.loaded;

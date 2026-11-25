@@ -21,7 +21,7 @@ const PROMOTIONS: Record<
     ["dentalDiscount", "participating dental network discounts"],
   ],
   bfl: [
-    ["bflCounseling", "short-term counseling"],
+    ["bflCounseling", "up to ten free initial sessions per life event"],
     ["bflLiveSupport", "live support"],
     ["bflAiCompanion", "Zenn in the Balance for Life app"],
     ["bflCoaching", "wellbeing resources and coaching"],

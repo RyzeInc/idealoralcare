@@ -15,6 +15,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { requireAuthAction } from "../lib/authGuards";
+import { clerkSecretForTokenIdentifier } from "../lib/clerkInstance";
 import { getBaseUrl } from "../lib/env";
 import { sendViaResend } from "../lib/resend";
 import { EMAIL_TEMPLATES } from "../lib/emailTemplates";
@@ -317,7 +318,10 @@ export const claimInvitation = action({
   args: { token: v.string() },
   handler: async (ctx, args): Promise<{ home: string; warnings: string[]; roles: string[] }> => {
     const identity = await requireAuthAction(ctx);
-    const verifiedEmails = await verifiedEmailsFor(identity.clerkUserId);
+    const verifiedEmails = await verifiedEmailsFor(
+      identity.clerkUserId,
+      identity.tokenIdentifier,
+    );
     const fallback = await ctx.auth.getUserIdentity();
     const emails =
       verifiedEmails ??
@@ -330,8 +334,12 @@ export const claimInvitation = action({
   },
 });
 
-async function verifiedEmailsFor(clerkUserId: string): Promise<string[] | null> {
-  const secret = process.env.CLERK_SECRET_KEY;
+async function verifiedEmailsFor(
+  clerkUserId: string,
+  tokenIdentifier: string,
+): Promise<string[] | null> {
+  // The user lives in whichever Clerk app issued their token.
+  const secret = clerkSecretForTokenIdentifier(tokenIdentifier);
   if (!secret) return null;
   const response = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(clerkUserId)}`, {
     headers: { Authorization: `Bearer ${secret}` },

@@ -13,6 +13,7 @@ import {
   assureServiceHref,
 } from "@/lib/assure-service-links";
 import {
+  clerkKeysForHost,
   domainClerkOptions,
   domainEntryPath,
   domainSite,
@@ -215,7 +216,10 @@ const authenticateRequest = clerkMiddleware(
       }
     }
   },
-  (request) => domainClerkOptions(request.nextUrl.hostname),
+  (request) => ({
+    ...domainClerkOptions(request.nextUrl.hostname),
+    ...clerkKeysForHost(request.nextUrl.hostname),
+  }),
 );
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {

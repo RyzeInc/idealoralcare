@@ -17,8 +17,13 @@ import { api } from "@/convex/_generated/api";
  *   Signing key:   set CLERK_WEBHOOK_SECRET in env
  */
 export async function POST(req: NextRequest) {
-  const secret = process.env.CLERK_WEBHOOK_SECRET;
-  if (!secret) {
+  // Each Clerk app signs with its own endpoint secret: the original (getidealoh.com)
+  // app, and the AssureVantage app once the apps are split.
+  const secrets = [
+    process.env.CLERK_WEBHOOK_SECRET,
+    process.env.CLERK_WEBHOOK_SECRET_ASSURE,
+  ].filter((value): value is string => Boolean(value));
+  if (secrets.length === 0) {
     console.error("[clerk-webhook] CLERK_WEBHOOK_SECRET not set");
     return NextResponse.json({ error: "Webhook not configured" }, { status: 500 });
   }
@@ -32,15 +37,21 @@ export async function POST(req: NextRequest) {
 
   const body = await req.text();
   let evt: any;
-  try {
-    const wh = new Webhook(secret);
-    evt = wh.verify(body, {
-      "svix-id": svixId,
-      "svix-timestamp": svixTimestamp,
-      "svix-signature": svixSignature,
-    });
-  } catch (err) {
-    console.error("[clerk-webhook] Signature verification failed", err);
+  let verificationError: unknown;
+  for (const secret of secrets) {
+    try {
+      evt = new Webhook(secret).verify(body, {
+        "svix-id": svixId,
+        "svix-timestamp": svixTimestamp,
+        "svix-signature": svixSignature,
+      });
+      break;
+    } catch (err) {
+      verificationError = err;
+    }
+  }
+  if (!evt) {
+    console.error("[clerk-webhook] Signature verification failed", verificationError);
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 

@@ -51,20 +51,20 @@ export const GUIDES: Record<
   "checking-your-prescription-savings": {
     title: "Checking your prescription savings",
     intro:
-      "Know the medication, pharmacy and expected price before a prescription is filled.",
+      "Look up your medication and pharmacy before a prescription is filled.",
     key: "pharmacy",
     sections: [
       [
         "Check the current list",
-        "RxValet has an eligible medication list and separate savings options. A medicine’s presence in one program does not guarantee that every form, dose or quantity has the same price.",
+        "RxValet pairs a no-cost generic medication list with savings on other prescriptions. Look up your medication on the formulary before you fill it.",
       ],
       [
-        "Confirm the pharmacy process",
-        "Use the registration and card details in your packet. Ask the pharmacy to check your program information before the medication is processed.",
+        "Use your RxValet card",
+        "Use the registration and card details in your packet, and present your card before the medication is processed.",
       ],
       [
-        "Compare the final cost",
-        "Ask about your actual out-of-pocket cost and any available delivery options. Clinical decisions and medication changes belong with your prescribing professional.",
+        "Choose how you fill it",
+        "Pick a participating pharmacy or a delivery option. Clinical decisions and medication changes belong with your prescribing professional.",
       ],
     ],
   },
@@ -84,7 +84,7 @@ export const GUIDES: Record<
       ],
       [
         "Understand the included sessions",
-        "The program describes up to 10 short-term counseling sessions per life event, subject to its terms and availability. Referred longer-term or inpatient care may have additional costs.",
+        "The program includes up to ten free initial sessions per life event. Referred longer-term or inpatient care may have additional costs.",
       ],
     ],
   },

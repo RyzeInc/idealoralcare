@@ -10,6 +10,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Id, Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { requireAuth, requireAuthAction, requireAccess, requireAccessAction } from "./lib/authGuards";
+import { clerkSecretForTokenIdentifier } from "./lib/clerkInstance";
 import {
   fail,
   aliasFromRecipient,
@@ -201,7 +202,8 @@ export const claimBrowserAccess = action({
   args: {},
   handler: async (ctx): Promise<number> => {
     const identity = await requireAuthAction(ctx);
-    const secret = process.env.CLERK_SECRET_KEY;
+    // Employers sign in on getidealoh.com (original app); staff on AssureVantage's.
+    const secret = clerkSecretForTokenIdentifier(identity.tokenIdentifier);
     if (!secret) fail("UNAVAILABLE", "Employer sign-in is not configured.");
     const response = await fetch(
       `https://api.clerk.com/v1/users/${encodeURIComponent(identity.clerkUserId)}`,

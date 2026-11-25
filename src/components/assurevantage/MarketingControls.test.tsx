@@ -65,11 +65,6 @@ test("Balance for Life inner promotions can be hidden without disabling the offe
       "Wellbeing resources, coaching and referrals under the program’s terms",
     ),
   ).toBeTruthy();
-  expect(
-    screen.getByText(
-      /Zenn is an AI wellness companion, not a licensed therapist/,
-    ),
-  ).toBeTruthy();
 });
 test("service switches clean up the footer and preserve membership and legal destinations", () => {
   state.marketing = {
@@ -124,7 +119,7 @@ test.each(["essentials", "oralcare"] as const)("%s contains its complete service
   for (const key of keys) {
     const section = container.querySelector(`#${key}`)!;
     expect(section).toBeTruthy();
-    for (const text of [...SERVICES[key].items, ...SERVICES[key].steps, SERVICES[key].limits, ...SERVICES[key].faq.flat()]) {
+    for (const text of [...SERVICES[key].items, ...SERVICES[key].steps, ...SERVICES[key].faq.flat()]) {
       expect(section.textContent).toContain(text);
     }
   }
