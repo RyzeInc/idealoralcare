@@ -42,6 +42,13 @@ export function clerkSecretForIssuer(
     : legacyClerkSecret();
 }
 
+/** Whether a Convex tokenIdentifier was issued by the AssureVantage Clerk app's domain. */
+export function isAssureTokenIdentifier(tokenIdentifier: string): boolean {
+  const separator = tokenIdentifier.lastIndexOf("|");
+  const host = separator < 0 ? null : issuerHost(tokenIdentifier.slice(0, separator));
+  return !!host && ASSURE_ISSUER_HOSTS.has(host);
+}
+
 /** Convex tokenIdentifier is "<issuer>|<clerk user id>". */
 export function clerkSecretForTokenIdentifier(
   tokenIdentifier: string,

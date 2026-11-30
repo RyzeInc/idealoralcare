@@ -40,6 +40,7 @@ export function PersonDrawer({
   const setStatus = useMutation(api.access.people.setPersonStatus);
   const resend = useAction(api.access.invites.resendInvite);
   const linkAccount = useAction(api.access.invites.linkExistingAccount);
+  const moveLogin = useAction(api.access.relink.moveToAssureLogin);
   const revoke = useMutation(api.access.invites.revokeInvite);
   const deleteInvitation = useMutation(api.access.people.deleteInvitation);
   const [busy, setBusy] = useState(false);
@@ -187,6 +188,19 @@ export function PersonDrawer({
             <h3 className="text-sm font-semibold text-slate-800">What they can open</h3>
             <AccessPreview permissions={person.permissions} isOwner={person.isOwner} isStaff={person.isStaff} compact />
           </section>
+
+          {p.signedIn && p.status === 'active' && !locked && (
+            <section className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <h3 className="text-sm font-semibold text-slate-800">Can&apos;t get in?</h3>
+              <p className="text-sm text-slate-600">
+                The admin console and partner portal sign in on assurevantage.com with an AssureVantage login. If they created one with {p.email} and
+                still see no access, move their access to it. Most people are moved automatically the first time they open the admin console.
+              </p>
+              <button className={secondaryCls} disabled={busy} onClick={() => run(() => moveLogin({ profileId }), 'Access moved to their AssureVantage login')}>
+                <Link2 size={14} /> Move to their AssureVantage login
+              </button>
+            </section>
+          )}
 
           {p.signedIn && (
             <section className="border-t border-slate-200 pt-4">

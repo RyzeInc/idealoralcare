@@ -40,7 +40,15 @@ export default async function PartnerLayout({
       const token = await getToken({ template: "convex" });
       if (token) convex.setAuth(token);
 
-      const scope = await convex.query(api.insights.scope.getMyScope, {});
+      let scope = await convex.query(api.insights.scope.getMyScope, {});
+      if (!scope && token) {
+        // Access from before the Clerk split may sit on the person's old
+        // login; move it here if this login verified the same email.
+        const relink = await convex
+          .action(api.access.relink.claimMyAccess, {})
+          .catch(() => null);
+        if (relink?.moved) scope = await convex.query(api.insights.scope.getMyScope, {});
+      }
       if (!scope) redirect("/health");
     }
   } catch (error) {

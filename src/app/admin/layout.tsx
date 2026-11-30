@@ -27,12 +27,25 @@ export default async function AdminLayout({
     const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (convexUrl) {
       const convex = new ConvexHttpClient(convexUrl);
-      const isAdmin = await convex.query(api.admin.adminUsers.isAdmin, {
+      let isAdmin = await convex.query(api.admin.adminUsers.isAdmin, {
         clerkUserId: userId,
       });
       if (!isAdmin) {
         const token = await getToken({ template: "convex" });
         if (token) convex.setAuth(token);
+        // Staff access granted before the Clerk split still points at the
+        // person's old getidealoh.com login. Move it to this one when this
+        // login has verified the same email (see convex/access/relink.ts).
+        const relink = await convex
+          .action(api.access.relink.claimMyAccess, {})
+          .catch(() => null);
+        if (relink?.moved) {
+          isAdmin = await convex.query(api.admin.adminUsers.isAdmin, {
+            clerkUserId: userId,
+          });
+        }
+      }
+      if (!isAdmin) {
         const portal = await convex
           .query(api.admin.adminUsers.getMyPortal, {})
           .catch(() => null);

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { SignInButton, useUser } from '@clerk/nextjs';
 import { api } from '@/convex/_generated/api';
+import { useMoveOldLogin } from '@/components/auth/useMoveOldLogin';
 import { PERMISSIONS, type Permission } from '@/convex/lib/access/catalog';
 
 /** A signed-in person's own roles and the portals they can open. */
@@ -12,12 +13,16 @@ export default function MyAccessPage() {
   const { isAuthenticated } = useConvexAuth();
   const mine = useQuery(api.access.me.getMyAccess, isAuthenticated ? {} : 'skip');
   const setActive = useMutation(api.access.me.setActivePartnerRole);
+  // Access from before the Clerk split may sit on their old login: move it here.
+  const movingOldLogin = useMoveOldLogin(
+    isAuthenticated && !!mine && !mine.portals.admin && !mine.portals.partner && !mine.portals.employer,
+  );
 
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="mx-auto max-w-2xl space-y-6">
         <h1 className="text-2xl font-bold text-slate-900">My access</h1>
-        {!isLoaded || (isSignedIn && mine === undefined) ? (
+        {!isLoaded || (isSignedIn && mine === undefined) || movingOldLogin ? (
           <p className="text-slate-500">Loading…</p>
         ) : !isSignedIn ? (
           <div className="rounded-xl border border-slate-200 bg-white p-6">

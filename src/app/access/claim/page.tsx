@@ -7,6 +7,7 @@ import { SignOutButton, useUser } from '@clerk/nextjs';
 import { useAction, useConvexAuth, useQuery } from 'convex/react';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
+import { useMoveOldLogin } from '@/components/auth/useMoveOldLogin';
 
 /**
  * Accept an access invitation. The person signs in (or creates an account)
@@ -198,8 +199,11 @@ function LinkProblem({ expired, here }: { expired: boolean; here: string }) {
   const mine = useQuery(api.access.me.getMyAccess, isAuthenticated ? {} : 'skip');
   const claimMine = useAction(api.access.invites.claimMyInvitation);
   const { state, error, warnings, accept } = useAccept();
+  const open = PORTALS.filter((portal) => mine?.portals[portal.key]);
+  // Access from before the Clerk split may sit on their old login: move it first.
+  const movingOldLogin = useMoveOldLogin(!!isSignedIn && isAuthenticated && mine !== undefined && !open.length);
 
-  if (!isLoaded || (isSignedIn && (!isAuthenticated || mine === undefined))) {
+  if (!isLoaded || (isSignedIn && (!isAuthenticated || mine === undefined)) || movingOldLogin) {
     return <p className="text-slate-500">Loading…</p>;
   }
   if (state === 'done') {
@@ -212,7 +216,6 @@ function LinkProblem({ expired, here }: { expired: boolean; here: string }) {
     );
   }
 
-  const open = PORTALS.filter((portal) => mine?.portals[portal.key]);
   if (isSignedIn && open.length) {
     return (
       <>

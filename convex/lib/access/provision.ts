@@ -90,7 +90,11 @@ export async function upsertProfile(
   if (existing) {
     const patch: Partial<Doc<"accessProfiles">> = {};
     if (args.clerkUserId && !existing.clerkUserId) patch.clerkUserId = args.clerkUserId;
-    if (args.status === "active" && existing.status === "invited" && (existing.clerkUserId || args.clerkUserId)) patch.status = "active";
+    if (args.status === "active" && existing.status === "invited" && (existing.clerkUserId || args.clerkUserId)) {
+      // Linked here (an import found their account), so the emailed link is
+      // spent; leaving it set made it fail as "not valid" with no explanation.
+      Object.assign(patch, { status: "active", claimedAt: now, inviteTokenHash: undefined, inviteExpiry: undefined });
+    }
     if (Object.keys(patch).length) await ctx.db.patch(existing._id, { ...patch, updatedAt: now });
     return existing._id;
   }
