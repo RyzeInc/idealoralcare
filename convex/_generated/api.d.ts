@@ -174,6 +174,7 @@ import type * as lib_siteMarketing from "../lib/siteMarketing.js";
 import type * as lib_sitePresets from "../lib/sitePresets.js";
 import type * as lib_vendorFileErrors from "../lib/vendorFileErrors.js";
 import type * as lib_virtualCareVendor from "../lib/virtualCareVendor.js";
+import type * as lib_waitlistContact from "../lib/waitlistContact.js";
 import type * as newsletter from "../newsletter.js";
 import type * as nexus_categories from "../nexus/categories.js";
 import type * as nexus_index from "../nexus/index.js";
@@ -377,6 +378,7 @@ declare const fullApi: ApiFromModules<{
   "lib/sitePresets": typeof lib_sitePresets;
   "lib/vendorFileErrors": typeof lib_vendorFileErrors;
   "lib/virtualCareVendor": typeof lib_virtualCareVendor;
+  "lib/waitlistContact": typeof lib_waitlistContact;
   newsletter: typeof newsletter;
   "nexus/categories": typeof nexus_categories;
   "nexus/index": typeof nexus_index;
