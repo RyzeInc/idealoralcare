@@ -288,6 +288,11 @@ export interface PageAccess {
   portal: Portal;
   /** Any one of these is enough. */
   anyOf: Permission[];
+  /**
+   * Partner pages only: staff open them in the admin view (every partner's
+   * book, see convex/insights/scope.ts) with any one of these admin permissions.
+   */
+  staffAnyOf?: Permission[];
 }
 
 export const PAGES: PageAccess[] = [
@@ -322,14 +327,14 @@ export const PAGES: PageAccess[] = [
   { portal: "admin", href: "/admin/audit-log", label: "Audit Log", anyOf: ["audit.view"] },
   { portal: "admin", href: "/admin/settings", label: "Site Settings", anyOf: ["content.manage"] },
   { portal: "admin", href: "/admin/dev-tools", label: "Dev Tools", anyOf: ["system.manage"] },
-  { portal: "partner", href: "/partner", label: "Overview", anyOf: ["partner.book"] },
-  { portal: "partner", href: "/partner/members", label: "Members", anyOf: ["partner.book"] },
-  { portal: "partner", href: "/partner/production", label: "Production", anyOf: ["partner.book"] },
-  { portal: "partner", href: "/partner/retention", label: "Retention", anyOf: ["partner.book"] },
-  { portal: "partner", href: "/partner/downline", label: "Downline", anyOf: ["partner.downline"] },
-  { portal: "partner", href: "/partner/groups", label: "Groups", anyOf: ["partner.groups"] },
-  { portal: "partner", href: "/partner/watchlist", label: "Watchlist", anyOf: ["partner.book"] },
-  { portal: "partner", href: "/partner/resources", label: "Resources", anyOf: ["partner.resources"] },
+  { portal: "partner", href: "/partner", label: "Overview", anyOf: ["partner.book"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/members", label: "Members", anyOf: ["partner.book"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/production", label: "Production", anyOf: ["partner.book"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/retention", label: "Retention", anyOf: ["partner.book"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/downline", label: "Downline", anyOf: ["partner.downline"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/groups", label: "Groups", anyOf: ["partner.groups"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/watchlist", label: "Watchlist", anyOf: ["partner.book"], staffAnyOf: ["insights.view"] },
+  { portal: "partner", href: "/partner/resources", label: "Resources", anyOf: ["partner.resources"], staffAnyOf: ["content.manage", "partners.view"] },
   { portal: "employer", href: "/employer/upload", label: "Eligibility uploads", anyOf: ["employer.upload"] },
 ];
 
@@ -347,4 +352,12 @@ export function canSee(permissions: Iterable<string>, href: string): boolean {
   if (!page) return true;
   const held = new Set(permissions);
   return page.anyOf.some((p) => held.has(p));
+}
+
+/** Whether a staff member opens a partner page in the admin view. */
+export function staffCanSee(permissions: Iterable<string>, href: string): boolean {
+  const page = pageFor(href);
+  if (!page?.staffAnyOf) return false;
+  const held = new Set(permissions);
+  return page.staffAnyOf.some((p) => held.has(p));
 }

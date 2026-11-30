@@ -11,6 +11,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
 import { assureClerkSecret } from "../lib/clerkInstance";
+import { verifiedClerkUserIdsForEmail } from "../lib/clerkUsers";
 
 /** The Clerk ID currently recorded for a staff email, if any. */
 export const findStaffClerkId = internalQuery({
@@ -82,23 +83,7 @@ export const relinkStaffByEmail = internalAction({
     );
     if (!oldClerkUserId) throw new Error(`No staff record with a Clerk ID for ${email}`);
 
-    const response = await fetch(
-      `https://api.clerk.com/v1/users?email_address=${encodeURIComponent(email)}`,
-      { headers: { Authorization: `Bearer ${secret}` } },
-    );
-    if (!response.ok) throw new Error(`Clerk lookup failed (${response.status})`);
-    const body: unknown = await response.json();
-    const users: Array<{
-      id: string;
-      email_addresses?: Array<{ email_address: string; verification?: { status?: string } }>;
-    }> = Array.isArray(body) ? body : ((body as { data?: never[] }).data ?? []);
-    const matches = users.filter((user) =>
-      (user.email_addresses ?? []).some(
-        (e) =>
-          e.email_address.trim().toLowerCase() === email &&
-          e.verification?.status === "verified",
-      ),
-    );
+    const matches = await verifiedClerkUserIdsForEmail(secret, email);
     if (matches.length !== 1)
       throw new Error(
         `Expected exactly one verified AssureVantage Clerk user for ${email}, found ${matches.length}`,
@@ -106,7 +91,7 @@ export const relinkStaffByEmail = internalAction({
 
     return await ctx.runMutation(internal.admin.staffRelink.relinkClerkId, {
       oldClerkUserId,
-      newClerkUserId: matches[0].id,
+      newClerkUserId: matches[0],
     });
   },
 });

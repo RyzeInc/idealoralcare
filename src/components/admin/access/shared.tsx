@@ -13,6 +13,7 @@ import {
   ROLE_INFO,
   ROLE_TYPES,
   canSee,
+  staffCanSee,
   type Permission,
   type PermissionInfo,
   type Portal,
@@ -233,8 +234,21 @@ const PORTAL_LABEL: Record<Portal, string> = {
  * What a set of permissions opens: each portal's pages as that person would
  * see them, then the permissions themselves with sensitive ones flagged.
  */
-export function AccessPreview({ permissions, isOwner, compact = false }: { permissions: readonly string[]; isOwner?: boolean; compact?: boolean }) {
+export function AccessPreview({
+  permissions,
+  isOwner,
+  isStaff = false,
+  compact = false,
+}: {
+  permissions: readonly string[];
+  isOwner?: boolean;
+  /** Staff open the partner portal in the admin view and handle employer uploads from the console. */
+  isStaff?: boolean;
+  compact?: boolean;
+}) {
   const held = new Set(permissions);
+  const opens = (portal: Portal, href: string) => canSee(permissions, href) || (isStaff && portal === 'partner' && staffCanSee(permissions, href));
+  const reviewsUploads = isStaff && (held.has('eligibility.view') || held.has('eligibility.manage'));
   const portals: Portal[] = ['admin', 'partner', 'employer'];
   const sensitive = PERMISSION_KEYS.filter((p) => held.has(p) && (PERMISSIONS[p] as PermissionInfo).sensitive);
   const groups = new Map<string, Permission[]>();
@@ -248,7 +262,7 @@ export function AccessPreview({ permissions, isOwner, compact = false }: { permi
     <div className="space-y-4">
       {isOwner && (
         <div className="rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900">
-          Owner: the whole admin console, including managing access and developer tools.
+          Owner: the whole admin console, including managing access and developer tools, plus every partner&apos;s book in the partner portal.
         </div>
       )}
       {sensitive.length > 0 && (
@@ -264,16 +278,33 @@ export function AccessPreview({ permissions, isOwner, compact = false }: { permi
       <div className={`grid gap-3 ${compact ? '' : 'md:grid-cols-3'}`}>
         {portals.map((portal) => {
           const pages = PAGES.filter((page) => page.portal === portal);
-          const open = pages.filter((page) => canSee(permissions, page.href));
+          const open = pages.filter((page) => opens(portal, page.href));
+          const adminView = portal === 'partner' && isStaff && open.some((page) => !canSee(permissions, page.href));
+          if (portal === 'employer' && !open.length && reviewsUploads) {
+            return (
+              <div key={portal} className="rounded-xl border border-slate-200 bg-white">
+                <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
+                  <span className="text-sm font-semibold text-slate-800">{PORTAL_LABEL[portal]}</span>
+                  <span className="text-xs text-emerald-700">Handled in the admin console</span>
+                </div>
+                <p className="p-3 text-sm text-slate-600">
+                  This portal is for an organization&apos;s own contacts to upload rosters. Staff review and process every organization&apos;s uploads in Admin → Employer Intake instead.
+                </p>
+              </div>
+            );
+          }
           return (
             <div key={portal} className="rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
                 <span className="text-sm font-semibold text-slate-800">{PORTAL_LABEL[portal]}</span>
-                <span className={`text-xs ${open.length ? 'text-emerald-700' : 'text-slate-400'}`}>{open.length ? `${open.length} of ${pages.length} pages` : 'No access'}</span>
+                <span className={`text-xs ${open.length ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  {open.length ? `${adminView ? 'Admin view · ' : ''}${open.length} of ${pages.length} pages` : 'No access'}
+                </span>
               </div>
+              {adminView && <p className="px-3 pt-2 text-xs text-slate-500">As staff they see every partner&apos;s book, not one partner&apos;s.</p>}
               <ul className="max-h-72 space-y-0.5 overflow-auto p-2 text-sm">
                 {pages.map((page) => {
-                  const ok = canSee(permissions, page.href);
+                  const ok = opens(portal, page.href);
                   return (
                     <li key={page.href} className={`flex items-center gap-2 rounded px-2 py-1 ${ok ? 'text-slate-800' : 'text-slate-300'}`}>
                       {ok ? <Check size={14} className="text-emerald-600" /> : <X size={14} />}

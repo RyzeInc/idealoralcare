@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { FunctionReturnType } from 'convex/server';
 import { useAction, useMutation, useQuery } from 'convex/react';
-import { Copy, Mail, Plus, Trash2 } from 'lucide-react';
+import { Copy, Link2, Mail, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { ROLE_INFO } from '@/convex/lib/access/catalog';
@@ -39,6 +39,7 @@ export function PersonDrawer({
   const toast = useToast();
   const setStatus = useMutation(api.access.people.setPersonStatus);
   const resend = useAction(api.access.invites.resendInvite);
+  const linkAccount = useAction(api.access.invites.linkExistingAccount);
   const revoke = useMutation(api.access.invites.revokeInvite);
   const deleteInvitation = useMutation(api.access.people.deleteInvitation);
   const [busy, setBusy] = useState(false);
@@ -86,8 +87,15 @@ export function PersonDrawer({
                   ? `Link sent ${p.invitedAt ? new Date(p.invitedAt).toLocaleDateString() : ''}; expires ${p.inviteExpiry ? new Date(p.inviteExpiry).toLocaleDateString() : ''}.`
                   : p.invite === 'expired'
                     ? 'The link expired. Send a new one.'
-                    : 'No link has been sent.'}
+                    : 'No link has been sent.'}{' '}
+                Each new link replaces the last one.
               </p>
+              <div className="space-y-2 rounded-lg bg-blue-50 p-2.5 text-sm text-blue-900">
+                <p>Already created an account with {p.email}? Link it and their roles turn on now — no link needed.</p>
+                <button className={primaryCls} disabled={busy || locked} onClick={() => run(() => linkAccount({ profileId }), 'Account linked. Their access is on.')}>
+                  <Link2 size={14} /> Link their existing account
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button className={secondaryCls} disabled={busy || locked} onClick={() => run(() => resend({ profileId, sendEmail: true }), 'New invitation emailed')}>
                   <Mail size={14} /> Email a new link
@@ -177,7 +185,7 @@ export function PersonDrawer({
 
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-slate-800">What they can open</h3>
-            <AccessPreview permissions={person.permissions} isOwner={person.isOwner} compact />
+            <AccessPreview permissions={person.permissions} isOwner={person.isOwner} isStaff={person.isStaff} compact />
           </section>
 
           {p.signedIn && (

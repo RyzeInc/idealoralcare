@@ -7,6 +7,7 @@ import React from "react";
 vi.mock("convex/react", () => ({ useQuery: () => undefined }));
 
 import { AccessPreview } from "../shared";
+import { ADMIN_PERMISSIONS } from "@/convex/lib/access/catalog";
 
 afterEach(cleanup);
 
@@ -18,6 +19,21 @@ describe("AccessPreview", () => {
     expect(within(admin).getByText(/3 of \d+ pages/)).toBeInTheDocument();
     const employer = screen.getByText("Employer portal").closest("div")!.parentElement!;
     expect(within(employer).getByText("No access")).toBeInTheDocument();
+  });
+
+  test("an owner sees every partner's book and handles employer uploads from the console", () => {
+    render(<AccessPreview permissions={ADMIN_PERMISSIONS} isOwner isStaff />);
+    const partner = screen.getByText("Partner portal").closest("div")!.parentElement!;
+    expect(within(partner).getByText(/Admin view · (\d+) of \1 pages/)).toBeInTheDocument();
+    const employer = screen.getByText("Employer portal").closest("div")!.parentElement!;
+    expect(within(employer).getByText("Handled in the admin console")).toBeInTheDocument();
+    expect(screen.queryByText("No access")).not.toBeInTheDocument();
+  });
+
+  test("a partner's own pages are not labelled as the admin view", () => {
+    render(<AccessPreview permissions={["partner.book", "partner.resources"]} />);
+    const partner = screen.getByText("Partner portal").closest("div")!.parentElement!;
+    expect(within(partner).getByText(/^\d+ of \d+ pages$/)).toBeInTheDocument();
   });
 
   test("says plainly when someone has no access at all", () => {

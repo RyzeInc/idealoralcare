@@ -112,7 +112,7 @@ function Scenario({ packs }: { packs: PackRow[] | undefined }) {
           Add another role
         </button>
       </div>
-      <AccessPreview permissions={result.permissions} isOwner={result.isOwner} />
+      <AccessPreview permissions={result.permissions} isOwner={result.isOwner} isStaff={result.isStaff} />
     </div>
   );
 }
@@ -145,7 +145,7 @@ function PersonPreview() {
               </span>
             ))}
           </div>
-          <AccessPreview permissions={person.permissions} isOwner={person.isOwner} />
+          <AccessPreview permissions={person.permissions} isOwner={person.isOwner} isStaff={person.isStaff} />
         </>
       )}
     </div>

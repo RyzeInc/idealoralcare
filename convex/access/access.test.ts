@@ -9,7 +9,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { convexTest } from "convex-test";
 import schema from "../schema";
 import { api } from "../_generated/api";
@@ -221,6 +221,119 @@ describe("invitations", () => {
     expect(scope.kind).toBe("rep");
     // No downline permission in this pack.
     await expect(s.t.withIdentity(who("rep")).query(api.insights.downline.getDownline, {})).rejects.toThrow(/no insights scope/);
+  });
+});
+
+/** A Clerk `GET /v1/users?email_address=` reply listing one user. */
+function clerkUsers(users: Array<{ id: string; email: string; verified: boolean }>) {
+  return new Response(
+    JSON.stringify(
+      users.map((u) => ({ id: u.id, email_addresses: [{ email_address: u.email, verification: { status: u.verified ? "verified" : "unverified" } }] })),
+    ),
+  );
+}
+
+describe("accepting without the original link", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const ownerRole = (s: Awaited<ReturnType<typeof setup>>) => [{ role: "staff" as const, packIds: [s.packs.owner] }];
+
+  test("invitation links go to assurevantage.com", async () => {
+    const s = await setup();
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: false,
+    });
+    expect(new URL(invited.claimUrl!).origin).toBe("https://www.assurevantage.com");
+  });
+
+  test("a replaced link stops working, but the invited, verified email can still accept the open invitation", async () => {
+    const s = await setup();
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: false,
+    });
+    const first = new URL(invited.claimUrl!).searchParams.get("token")!;
+    await s.owner.action(api.access.invites.resendInvite, { profileId: invited.profileId, sendEmail: false });
+    expect((await s.t.query(api.access.invites.getInvitation, { token: first })).state).toBe("invalid");
+
+    await expect(s.t.withIdentity(who("intruder", "intruder@evil.test")).action(api.access.invites.claimMyInvitation, {})).rejects.toThrow(/no invitation/);
+    await expect(
+      s.t.withIdentity({ ...who("unverified"), email: "partner@ryze.test", emailVerified: false }).action(api.access.invites.claimMyInvitation, {}),
+    ).rejects.toThrow(/Verify your email/);
+
+    const claimed = await s.t.withIdentity(who("partner", "partner@ryze.test")).action(api.access.invites.claimMyInvitation, {});
+    expect(claimed.home).toBe("/admin");
+    const access = await s.t.run((ctx) => resolveAccess(ctx, "partner"));
+    expect(access.isOwner).toBe(true);
+    expect(access.permissions).toEqual(ADMIN_PERMISSIONS);
+    const admin = await s.t.run((ctx) => ctx.db.query("adminUsers").withIndex("by_clerk_id", (q) => q.eq("clerkUserId", "partner")).first());
+    expect(admin?.role).toBe("owner");
+  });
+
+  test("a cancelled or expired invitation cannot be accepted without a new link", async () => {
+    const s = await setup();
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: false,
+    });
+    const partner = s.t.withIdentity(who("partner", "partner@ryze.test"));
+    await s.owner.mutation(api.access.invites.revokeInvite, { profileId: invited.profileId });
+    await expect(partner.action(api.access.invites.claimMyInvitation, {})).rejects.toThrow(/expired or was cancelled/);
+
+    await s.owner.action(api.access.invites.resendInvite, { profileId: invited.profileId, sendEmail: false });
+    await s.t.run((ctx) => ctx.db.patch(invited.profileId, { inviteExpiry: Date.now() - 1 }));
+    await expect(partner.action(api.access.invites.claimMyInvitation, {})).rejects.toThrow(/expired or was cancelled/);
+    expect((await s.t.run((ctx) => resolveAccess(ctx, "partner"))).permissions).toEqual([]);
+  });
+
+  test("an admin links the account the person already created, only once its email is verified", async () => {
+    const s = await setup();
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_mock");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(clerkUsers([]));
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: false,
+    });
+    expect(invited).toMatchObject({ invited: true, linked: false });
+
+    // Signed up, but never confirmed the email: not good enough.
+    fetchMock.mockResolvedValueOnce(clerkUsers([{ id: "partner", email: "partner@ryze.test", verified: false }]));
+    await expect(s.owner.action(api.access.invites.linkExistingAccount, { profileId: invited.profileId })).rejects.toThrow(/No account has verified/);
+
+    // Someone without access management cannot probe or link accounts.
+    await expect(
+      s.t.withIdentity(who("stranger", "stranger@evil.test")).action(api.access.invites.linkExistingAccount, { profileId: invited.profileId }),
+    ).rejects.toThrow(/Unauthorized/);
+
+    fetchMock.mockResolvedValueOnce(clerkUsers([{ id: "partner", email: "partner@ryze.test", verified: true }]));
+    await s.owner.action(api.access.invites.linkExistingAccount, { profileId: invited.profileId });
+    const access = await s.t.run((ctx) => resolveAccess(ctx, "partner"));
+    expect(access).toMatchObject({ source: "profile", isOwner: true, isStaff: true });
+    // The old link is spent.
+    expect((await s.t.query(api.access.invites.getInvitation, { token: new URL(invited.claimUrl!).searchParams.get("token")! })).state).toBe("invalid");
+  });
+
+  test("inviting someone who already has a verified account turns their roles on at once", async () => {
+    const s = await setup();
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_mock");
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(clerkUsers([{ id: "partner", email: "partner@ryze.test", verified: true }]));
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: true,
+    });
+    expect(invited).toMatchObject({ invited: false, linked: true, emailSent: false });
+    expect((await s.t.run((ctx) => resolveAccess(ctx, "partner"))).isOwner).toBe(true);
+  });
+
+  test("an account that already has access under another email is not linked twice", async () => {
+    const s = await setup();
+    await inviteAndClaim(s, { id: "partner", email: "old@ryze.test" }, [{ role: "rep", partnerId: s.agency, packIds: [s.packs.partner_agent] }]);
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_mock");
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(clerkUsers([{ id: "partner", email: "partner@ryze.test", verified: true }]));
+    const invited = await s.owner.action(api.access.invites.invitePerson, {
+      email: "partner@ryze.test", name: "Partner", roles: ownerRole(s), sendEmail: false,
+    });
+    expect(invited).toMatchObject({ invited: true, linked: false });
+    expect(invited.warnings.join(" ")).toMatch(/already has access under another email/);
   });
 });
 

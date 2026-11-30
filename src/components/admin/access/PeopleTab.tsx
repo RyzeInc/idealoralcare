@@ -128,6 +128,7 @@ export function PeopleTab({ packs, targets }: { packs: PackRow[] | undefined; ta
 type InviteResult = {
   profileId: Id<'accessProfiles'>;
   invited: boolean;
+  linked: boolean;
   emailSent: boolean;
   emailError?: string;
   claimUrl?: string;
@@ -187,7 +188,7 @@ function InviteDialog({
         roles: roles.map((r) => ({ ...r, label: r.label || undefined, title: r.title || undefined })),
       });
       setResult(res);
-      toast.success(res.invited ? 'Invitation created' : 'Roles added');
+      toast.success(res.linked ? 'Existing account linked' : res.invited ? 'Invitation created' : 'Roles added');
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -199,7 +200,9 @@ function InviteDialog({
     <Modal open={open} onClose={close} title="Invite a person" description="Give them one or more roles. They accept by signing in with this email." size="max-w-2xl" preventClose={saving}>
       {result ? (
         <div className="space-y-4">
-          {!result.invited ? (
+          {result.linked ? (
+            <p className="text-sm text-slate-700">{email} already had an account, so it was linked and the roles are active now. No invitation was needed.</p>
+          ) : !result.invited ? (
             <p className="text-sm text-slate-700">This person already has an account, so the new roles are active now.</p>
           ) : result.emailSent ? (
             <p className="flex items-center gap-2 text-sm text-emerald-700">

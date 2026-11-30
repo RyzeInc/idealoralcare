@@ -12,7 +12,7 @@ import { RECURO_VIRTUAL_CARE } from "./virtualCareVendor";
  * `renderEmail(id, data)` + `sendViaResend`. No tester changes are needed.
  */
 
-import { getBaseUrl } from "./env";
+import { getAssureBaseUrl, getBaseUrl } from "./env";
 import { BFL_BRAND } from "./bflBrand";
 import { RX_BRAND, RX_FORMULARY_COUNT } from "./rxBrand";
 import {
@@ -1571,8 +1571,8 @@ function accessInviteHtml(data: AccessInviteEmailData): string {
   const roles = data.roles.map((role) => `<li style="margin: 4px 0;">${escapeHtml(role)}</li>`).join("");
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-      <div style="background: linear-gradient(135deg, #0066CC 0%, #14b8a6 100%); color: white; padding: 24px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 24px;">You're invited to Ideal Oral Health</h1>
+      <div style="background: linear-gradient(135deg, #020A2E 0%, #0A2A6B 100%); background-color: #0A2A6B; color: white; padding: 24px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 24px;">You're invited to AssureVantage</h1>
       </div>
       <div style="padding: 32px; background: #f9fafb; border-radius: 0 0 8px 8px;">
         <p style="font-size: 16px;">Hi ${escapeHtml(data.recipientName)},</p>
@@ -1583,15 +1583,17 @@ function accessInviteHtml(data: AccessInviteEmailData): string {
             Sign in or create your account with this email address to accept.
           </p>
           <a href="${data.claimUrl}"
-            style="display: inline-block; padding: 14px 32px; background: #0066CC; color: white; font-weight: 700; font-size: 16px; text-decoration: none; border-radius: 8px;">
+            style="display: inline-block; padding: 14px 32px; background: #0670C9; color: white; font-weight: 700; font-size: 16px; text-decoration: none; border-radius: 8px;">
             Accept invitation
           </a>
           <p style="font-size: 12px; color: #9ca3af; margin: 16px 0 0 0;">This link expires in ${data.expiresInDays} days and works only for this email address.</p>
         </div>
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
         <p style="font-size: 13px; color: #6b7280; line-height: 1.5;">
-          Didn't expect this? You can ignore it. Questions? Contact us at
-          <a href="mailto:${SUPPORT_EMAIL}" style="color: #0066CC;">${SUPPORT_EMAIL}</a>.
+          Already have an account with this email? Sign in with it, then open the link. If a newer invitation replaced this link, you can still accept from that page.
+        </p>
+        <p style="font-size: 13px; color: #6b7280; line-height: 1.5;">
+          Didn't expect this? You can ignore it. Questions? Ask the person who invited you.
         </p>
       </div>
     </div>`;
@@ -1985,13 +1987,13 @@ export const EMAIL_TEMPLATES = {
     status: "live",
     trigger: "convex/access/invites.ts → invitePerson / resendInvite (Access & Roles)",
     render: (data) => ({
-      subject: "Your Ideal Oral Health account invitation",
+      subject: "Your AssureVantage account invitation",
       html: accessInviteHtml(data),
     }),
     sample: (o) => ({
       recipientName: `${o.firstName} ${o.lastName}`,
       roles: ["Broker — Summit Benefits Group", "Rep — Summit Benefits Group"],
-      claimUrl: `${getBaseUrl()}/access/claim?token=TEST_TOKEN`,
+      claimUrl: `${getAssureBaseUrl()}/access/claim?token=TEST_TOKEN`,
       expiresInDays: 14,
     }),
   }),
