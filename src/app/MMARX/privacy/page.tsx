@@ -19,6 +19,7 @@ export default function RxPrivacyPage() {
       <section className={styles.section}>
         <div className={`${styles.container} ${styles.narrow} ${styles.prose}`}>
           <PrivacyPolicyBody
+            providerServices="Pharmacy services, including RxValet's prescription savings, mail-order and GLP-1 programs,"
             support={
               <>
                 contact Member Services at{" "}

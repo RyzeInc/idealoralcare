@@ -19,7 +19,8 @@ import {
   domainSite,
   marketingRedirectOrigin,
 } from "@/lib/site-domains";
-import { canonicalRxPath } from "@/lib/rx/routes";
+import { canonicalRxPath, isRxMemberPath } from "@/lib/rx/routes";
+import { RX_SIGN_IN_HREF } from "@/lib/rx/site";
 
 /**
  * ROUTE PROTECTION PROXY (Clerk Middleware)
@@ -195,6 +196,16 @@ const authenticateRequest = clerkMiddleware(
       const authState = await auth();
       const { userId } = authState;
       if (!userId) {
+        // The Rx site signs its members in on its own wizard, never the
+        // AssureVantage portal's page (/MMARX/dashboard matches /:siteSlug/dashboard).
+        if (isRxMemberPath(request.nextUrl.pathname)) {
+          const signIn = new URL(RX_SIGN_IN_HREF, request.url);
+          signIn.searchParams.set(
+            "redirect_url",
+            `${request.nextUrl.pathname}${request.nextUrl.search}`,
+          );
+          return NextResponse.redirect(signIn);
+        }
         if (site) {
           return authState.redirectToSignIn({
             returnBackUrl: new URL(

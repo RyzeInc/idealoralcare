@@ -37,5 +37,17 @@ export const RX_BRAND = {
   /** RxValet Customer Care — pharmacy questions. */
   carePhone: "(855) 798-2538",
   careEmail: "info@MyRxValet.com",
+  /** AssureVantage Member Services — membership, billing and cancellation. */
+  memberServicesPhone: "844-433-2502",
+  memberServicesEmail: "info@assurevantage.com",
+  memberServicesHours: "Mon–Fri 9am–6pm",
   careUrl: "https://www.myrxvalet.com",
 } as const;
+
+/**
+ * Listings on the $0 Enhanced formulary RxValet supplied for 2026 — one per
+ * drug, strength and form. Every page, email and packet quotes this number,
+ * and a test pins it to the rows in src/lib/rx/formulary.json so the copy can
+ * never claim more than the searchable list shows.
+ */
+export const RX_FORMULARY_COUNT = 835;

@@ -1,77 +1,56 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { ClipboardList, Minus, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ClipboardList, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import {
   CONDITIONS,
   FORMULARY,
-  FORMULARY_SECTIONS,
+  lookupMedication,
   matchesCondition,
-  searchFormulary,
   type ConditionKey,
   type FormularyEntry,
-  type FormularySection,
 } from "@/lib/rx/formulary";
 import { RX_PROGRAM_DETAILS } from "@/lib/rx/content";
-import { RX_BRAND } from "@/convex/lib/rxBrand";
+import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 import { EnrollButton } from "./EnrollButton";
 import { Reveal } from "./Motion";
+import { BrandNote, NoListingFound } from "./SearchFeedback";
+import { readMyList as readList, writeMyList as writeList } from "@/lib/rx/myList";
 import styles from "./rx.module.css";
 
 const PAGE = 60;
-const LIST_KEY = "assurevantage-rx-my-list";
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-// Saved by printed name so a refreshed formulary keeps each visitor's list.
-const ID_BY_RAW = new Map(FORMULARY.map((e) => [e.raw, e.id]));
-
-function readList(): number[] {
-  try {
-    const raw = window.localStorage.getItem(LIST_KEY);
-    const names = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(names)
-      ? names.flatMap((name) => {
-          const id = typeof name === "string" ? ID_BY_RAW.get(name) : undefined;
-          return id === undefined ? [] : [id];
-        })
-      : [];
-  } catch {
-    return [];
+/** What each quantity column says, in words where there is no number. */
+function quantities(entry: FormularyEntry): { pharmacy: string; mail: string; pharmacyStatus: boolean; mailStatus: boolean } {
+  const n = (v: number) => v.toLocaleString("en-US");
+  if (entry.retailQty === null && entry.homeDeliveryQty === null) {
+    return { pharmacy: "Ask RxValet", mail: "Ask RxValet", pharmacyStatus: true, mailStatus: true };
   }
+  return {
+    pharmacy: entry.retailQty === null ? "Mail only" : n(entry.retailQty),
+    mail: entry.homeDeliveryQty === null ? "Pharmacy only" : n(entry.homeDeliveryQty),
+    pharmacyStatus: entry.retailQty === null,
+    mailStatus: entry.homeDeliveryQty === null,
+  };
 }
 
-function writeList(ids: number[]) {
-  try {
-    window.localStorage.setItem(LIST_KEY, JSON.stringify(ids.map((id) => FORMULARY[id].raw)));
-  } catch {
-    // Private mode or blocked storage: the list still works for this visit.
-  }
-}
-
-function qty(value: number | null) {
-  return value === null ? "—" : value.toLocaleString("en-US");
-}
-
-const SECTION_LABEL: Record<FormularySection, string> = {
-  acute: "Acute",
-  preventive: "Preventive",
-  routine: "Routine",
-};
+const isCondition = (value: string | null): value is ConditionKey => CONDITIONS.some((c) => c.key === value);
 
 export function FormularyExplorer() {
   const params = useSearchParams();
   const initialCondition = params.get("c");
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const [section, setSection] = useState<FormularySection | "all">("all");
-  const [condition, setCondition] = useState<ConditionKey | null>(
-    CONDITIONS.some((c) => c.key === initialCondition) ? (initialCondition as ConditionKey) : null,
-  );
-  const [letter, setLetter] = useState<string | null>(null);
+  const [condition, setCondition] = useState<ConditionKey | "">(isCondition(initialCondition) ? initialCondition : "");
   const [myList, setMyList] = useState<number[]>([]);
+  const [toast, setToast] = useState<{ key: number; count: number } | null>(null);
+  const [listInView, setListInView] = useState(false);
+  const listRef = useRef<HTMLElement>(null);
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
+  const toastSeq = useRef(0);
   const deferred = useDeferredValue(query);
-  // Paging restarts whenever the filters change.
-  const filterKey = JSON.stringify([deferred, section, condition, letter]);
+  // Paging restarts whenever the search or condition changes.
+  const filterKey = JSON.stringify([deferred, condition]);
   const [paging, setPaging] = useState({ key: filterKey, limit: PAGE });
   const limit = paging.key === filterKey ? paging.limit : PAGE;
 
@@ -81,30 +60,45 @@ export function FormularyExplorer() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const results = useMemo(() => {
-    let rows: FormularyEntry[] = searchFormulary(deferred);
-    if (section !== "all") rows = rows.filter((e) => e.section === section);
-    if (condition) rows = rows.filter((e) => matchesCondition(e, condition));
-    if (letter && !deferred.trim()) rows = rows.filter((e) => e.letter === letter);
-    return rows;
-  }, [deferred, section, condition, letter]);
+  // The "My list" pill only shows while the list itself is off screen.
+  useEffect(() => {
+    const node = listRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setListInView(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  const lettersPresent = useMemo(() => new Set(FORMULARY.map((e) => e.letter)), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // Search always covers every medication; the condition narrows what is shown.
+  const lookup = useMemo(() => lookupMedication(deferred), [deferred]);
+  const results = useMemo(
+    () => (condition ? lookup.results.filter((e) => matchesCondition(e, condition)) : lookup.results),
+    [lookup, condition],
+  );
+  const searching = !!deferred.trim();
+  const conditionLabel = CONDITIONS.find((c) => c.key === condition)?.label;
+  const outsideCondition = condition && searching ? lookup.results.length - results.length : 0;
+
   const saved = new Set(myList);
-  const toggle = (id: number) => {
-    setMyList((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      writeList(next);
-      return next;
-    });
+  const toggle = (entry: FormularyEntry) => {
+    const adding = !saved.has(entry.id);
+    const next = adding ? [...myList, entry.id] : myList.filter((x) => x !== entry.id);
+    setMyList(next);
+    writeList(next);
+    toastSeq.current += 1;
+    setToast(adding ? { key: toastSeq.current, count: next.length } : null);
   };
-  const clearAll = () => {
-    setQuery("");
-    setSection("all");
-    setCondition(null);
-    setLetter(null);
+  const showList = () => {
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    listHeadingRef.current?.focus({ preventScroll: true });
+    setToast(null);
   };
-  const filtered = !!(deferred.trim() || section !== "all" || condition || letter);
 
   return (
     <>
@@ -113,16 +107,16 @@ export function FormularyExplorer() {
           <p className={styles.heroEyebrow}>$0 Enhanced Medication Formulary</p>
           <h1 className={styles.pageTitle}>Find your medications. See what&apos;s $0.</h1>
           <p className={styles.heroLead}>
-            Over 1,000 commonly prescribed acute, preventive and routine medications at no cost to AssureVantage
-            Rx members, in the doses and quantities listed. Save the ones you take and print the list for your
-            doctor.
+            {RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at no
+            cost to AssureVantage Rx members, in the quantities listed. Search by the brand or generic name, save
+            the ones you take and print the list for your doctor.
           </p>
           <div className={`${styles.heroSearchField} ${styles.pageSearch}`}>
             <Search size={20} aria-hidden />
             <input
               type="search"
               aria-label="Search the $0 medication list"
-              placeholder="Search by medication name or strength"
+              placeholder="Brand or generic name, e.g. Lipitor or atorvastatin"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               autoFocus={!!params.get("q")}
@@ -139,113 +133,85 @@ export function FormularyExplorer() {
       <section className={styles.section}>
         <div className={`${styles.container} ${styles.formularyLayout}`}>
           <div>
-            <div className={`${styles.filters} ${styles.noPrint}`}>
-              <div className={styles.segmented} role="group" aria-label="Medication group">
-                {[{ key: "all" as const, label: "All" }, ...FORMULARY_SECTIONS].map((s) => (
-                  <button
-                    key={s.key}
-                    type="button"
-                    aria-pressed={section === s.key}
-                    onClick={() => setSection(s.key)}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-              <div className={styles.chips} role="group" aria-label="Browse by condition">
-                {CONDITIONS.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    aria-pressed={condition === c.key}
-                    onClick={() => setCondition((cur) => (cur === c.key ? null : c.key))}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              {!deferred.trim() && (
-                <div className={styles.letters} role="group" aria-label="Jump to letter">
-                  {LETTERS.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      disabled={!lettersPresent.has(l)}
-                      aria-pressed={letter === l}
-                      onClick={() => setLetter((cur) => (cur === l ? null : l))}
-                    >
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {section !== "all" && (
-                <p className={styles.fine}>{FORMULARY_SECTIONS.find((s) => s.key === section)?.blurb}</p>
-              )}
-            </div>
-
             <div className={`${styles.resultsBar} ${styles.noPrint}`}>
               <p aria-live="polite">
                 <strong>{results.length.toLocaleString("en-US")}</strong>{" "}
-                {results.length === 1 ? "listing" : "listings"}
-                {filtered ? " match" : " on the formulary"}
+                {searching || condition
+                  ? `${results.length === 1 ? "match" : "matches"}${conditionLabel ? ` in ${conditionLabel}` : ""}`
+                  : "medications and strengths, A–Z"}
               </p>
-              {filtered && (
-                <button type="button" onClick={clearAll} className={styles.textButton}>
-                  Clear filters
-                </button>
-              )}
+              <label className={styles.conditionSelect}>
+                <span>Browse by condition</span>
+                <select value={condition} onChange={(e) => setCondition(e.target.value as ConditionKey | "")}>
+                  <option value="">All medications</option>
+                  {CONDITIONS.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
+
+            {outsideCondition > 0 && (
+              <p className={`${styles.searchNotice} ${styles.noPrint}`} data-kind="scope">
+                <span>
+                  {results.length} in {conditionLabel}, {lookup.results.length} in all medications.{" "}
+                  <button type="button" className={styles.suggestButton} onClick={() => setCondition("")}>
+                    Show all {lookup.results.length}
+                  </button>
+                </span>
+              </p>
+            )}
+            {lookup.brand && results.length > 0 && <BrandNote brand={lookup.brand} />}
 
             {results.length ? (
               <div className={`${styles.medTable} ${styles.noPrint}`} role="table" aria-label="$0 medications">
                 <div className={styles.medHead} role="row">
                   <span role="columnheader">Medication</span>
-                  <span role="columnheader">Retail qty</span>
-                  <span role="columnheader">Mail-order qty</span>
+                  <span role="columnheader">At the pharmacy</span>
+                  <span role="columnheader">By mail (90 days)</span>
                   <span role="columnheader">You pay</span>
                   <span role="columnheader">
                     <span className="sr-only">My list</span>
                   </span>
                 </div>
-                {results.slice(0, limit).map((entry) => (
-                  <div key={entry.id} className={styles.medRow} role="row">
-                    <span role="cell" className={styles.medName}>
-                      {entry.name}
-                      <em data-section={entry.section}>{SECTION_LABEL[entry.section]}</em>
-                    </span>
-                    <span role="cell" data-label="Retail">
-                      {qty(entry.retailQty)}
-                    </span>
-                    <span role="cell" data-label="Mail order">
-                      {qty(entry.homeDeliveryQty)}
-                    </span>
-                    <span role="cell" className={styles.zero}>
-                      $0
-                    </span>
-                    <span role="cell">
-                      <button
-                        type="button"
-                        className={styles.saveButton}
-                        aria-pressed={saved.has(entry.id)}
-                        aria-label={`${saved.has(entry.id) ? "Remove" : "Add"} ${entry.name} ${saved.has(entry.id) ? "from" : "to"} my list`}
-                        onClick={() => toggle(entry.id)}
-                      >
-                        {saved.has(entry.id) ? <Minus size={16} /> : <Plus size={16} />}
-                      </button>
-                    </span>
-                  </div>
-                ))}
+                {results.slice(0, limit).map((entry) => {
+                  const q = quantities(entry);
+                  const isSaved = saved.has(entry.id);
+                  return (
+                    <div key={entry.id} className={styles.medRow} role="row">
+                      <span role="cell" className={styles.medName}>
+                        {entry.name}
+                      </span>
+                      <span role="cell" data-label="At the pharmacy" data-status={q.pharmacyStatus || undefined}>
+                        {q.pharmacy}
+                      </span>
+                      <span role="cell" data-label="By mail (90 days)" data-status={q.mailStatus || undefined}>
+                        {q.mail}
+                      </span>
+                      <span role="cell" className={styles.zero}>
+                        $0
+                      </span>
+                      <span role="cell">
+                        <button
+                          type="button"
+                          className={styles.saveButton}
+                          aria-pressed={isSaved}
+                          aria-label={`${isSaved ? "Remove" : "Save"} ${entry.name} ${isSaved ? "from" : "to"} my list`}
+                          onClick={() => toggle(entry)}
+                        >
+                          {isSaved ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
+                          {isSaved ? "Saved" : "Save"}
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            ) : (
-              <div className={`${styles.noMatch} ${styles.noPrint}`}>
-                <h2>Not on the $0 list</h2>
-                <p>
-                  You still receive a discounted price with AssureVantage Rx, and thousands of medications ship
-                  90 days from $14.95. For medications over $200, ask about Prescription Assistance. Call RxValet
-                  Customer Care at{" "}
-                  <a href={`tel:${RX_BRAND.carePhone.replace(/\D/g, "")}`}>{RX_BRAND.carePhone}</a>.
-                </p>
+            ) : outsideCondition > 0 ? null : (
+              <div className={styles.noPrint}>
+                <NoListingFound lookup={lookup} onSuggest={setQuery} />
               </div>
             )}
             {results.length > limit && (
@@ -268,28 +234,31 @@ export function FormularyExplorer() {
             </Reveal>
           </div>
 
-          <aside className={styles.myList} aria-label="My medication list">
+          <aside ref={listRef} id="my-list" className={styles.myList} aria-label="My medication list">
             <div className={styles.myListHead}>
               <ClipboardList size={20} aria-hidden />
-              <h2>My medication list</h2>
+              <h2 ref={listHeadingRef} tabIndex={-1}>
+                My medication list
+              </h2>
               <span>{myList.length}</span>
             </div>
             {myList.length ? (
               <ul>
                 {myList.map((id) => {
                   const entry = FORMULARY[id];
+                  const q = quantities(entry);
                   return (
                     <li key={id}>
                       <span>
                         {entry.name}
                         <small>
-                          $0 · retail {qty(entry.retailQty)} · mail order {qty(entry.homeDeliveryQty)}
+                          $0 · at the pharmacy {q.pharmacy.toLowerCase()} · by mail {q.mail.toLowerCase()}
                         </small>
                       </span>
                       <button
                         type="button"
                         className={styles.noPrint}
-                        onClick={() => toggle(id)}
+                        onClick={() => toggle(entry)}
                         aria-label={`Remove ${entry.name}`}
                       >
                         <X size={16} />
@@ -300,8 +269,8 @@ export function FormularyExplorer() {
               </ul>
             ) : (
               <p className={styles.fine}>
-                Tap <Plus size={13} aria-hidden className={styles.inlineIcon} /> beside a medication to save it here, then print the list to
-                share with your doctor.
+                Tap <strong>Save</strong> beside a medication to keep it here, then print the list to share with your
+                doctor.
               </p>
             )}
             {myList.length > 0 && (
@@ -334,6 +303,23 @@ export function FormularyExplorer() {
           </aside>
         </div>
       </section>
+
+      <div className={`${styles.listDock} ${styles.noPrint}`}>
+        {toast && (
+          <p key={toast.key} className={styles.listToast} role="status">
+            <Check size={16} aria-hidden />
+            <span>Saved to your list ({toast.count})</span>
+            <button type="button" onClick={showList}>
+              View
+            </button>
+          </p>
+        )}
+        {myList.length > 0 && !listInView && !toast && (
+          <button type="button" className={styles.listPill} onClick={showList}>
+            <ClipboardList size={17} aria-hidden /> My list ({myList.length})
+          </button>
+        )}
+      </div>
     </>
   );
 }

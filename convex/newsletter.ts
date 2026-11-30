@@ -1,6 +1,43 @@
-import { mutation, query, internalMutation } from "./_generated/server";
-import { v } from "convex/values";
+import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
 import { requireAccess } from "./lib/authGuards";
+import { normalizeWaitlistContact } from "./lib/waitlistContact";
+
+/**
+ * "Get notified when enrollment opens" on assurevantage.com/MMARX. Public, so
+ * it stores only the contact and the page; signing up twice is not an error.
+ */
+export const joinRxWaitlist = mutation({
+  args: { contact: v.string(), source: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const parsed = normalizeWaitlistContact(args.contact);
+    if (!parsed) throw new ConvexError("Enter an email address or a 10-digit phone number.");
+    const existing = await ctx.db
+      .query("rxWaitlist")
+      .withIndex("by_contact", (q) => q.eq("contact", parsed.contact))
+      .first();
+    if (!existing) {
+      const source = args.source?.startsWith("/MMARX") ? args.source.slice(0, 120) : undefined;
+      await ctx.db.insert("rxWaitlist", { ...parsed, source, createdAt: Date.now() });
+    }
+    return { channel: parsed.channel };
+  },
+});
+
+/** Everyone waiting to hear that Rx enrollment is open: `npx convex run newsletter:listRxWaitlist`. */
+export const listRxWaitlist = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("rxWaitlist").collect();
+    return rows.map(({ contact, channel, source, createdAt, notifiedAt }) => ({
+      contact,
+      channel,
+      source,
+      signedUp: new Date(createdAt).toISOString(),
+      notified: notifiedAt ? new Date(notifiedAt).toISOString() : null,
+    }));
+  },
+});
 
 // Subscribe to newsletter
 export const subscribe = internalMutation({

@@ -40,7 +40,8 @@ export async function GET() {
     if (!slugs.length && profile?.productSlug) slugs.push(profile.productSlug);
     const essentials = slugs.some(isEssentialsSlug),
       bfl = essentials || slugs.some(isBflSlug),
-      rxOnly = !essentials && slugs.some(isRxSlug),
+      hasRx = slugs.some(isRxSlug),
+      rxOnly = !essentials && hasRx,
       oral = slugs.some(
         (s) => s.startsWith("oralcare-") || s.startsWith("oral-health-"),
       );
@@ -125,6 +126,9 @@ export async function GET() {
               cadence: dashboard.bundle.cadence,
             }
           : null,
+        // How this member gets RxValet: the AssureVantage Rx membership, the
+        // pharmacy piece of Essentials, or not at all. /MMARX/dashboard reads it.
+        rxAccess: hasRx ? "rx" : essentials ? "essentials" : null,
         nextRenewalDate: dashboard.nextRenewalDate,
         upcomingChargeAmount: dashboard.upcomingChargeAmount,
         profile: profile
@@ -140,6 +144,9 @@ export async function GET() {
                 ? profile.essentialsGroupNumber
                 : null,
               bflMemberCode: bfl ? profile.bflMemberCode : null,
+              // RxValet's member number is the Essentials member number.
+              rxMemberNumber:
+                hasRx || essentials ? profile.essentialsMemberNumber : null,
             }
           : null,
       },

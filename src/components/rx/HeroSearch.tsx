@@ -2,30 +2,33 @@
 
 import Link from "next/link";
 import { useDeferredValue, useId, useMemo, useState } from "react";
-import { CheckCircle2, Search, Truck } from "lucide-react";
-import { searchFormulary } from "@/lib/rx/formulary";
+import { CheckCircle2, Search } from "lucide-react";
+import { lookupMedication } from "@/lib/rx/formulary";
 import { rxHref } from "@/lib/rx/routes";
-import { RX_BRAND } from "@/convex/lib/rxBrand";
+import { BrandNote, NoListingFound } from "./SearchFeedback";
 import styles from "./rx.module.css";
 
-const EXAMPLES = ["Atorvastatin", "Lisinopril", "Metformin", "Amoxicillin", "Sertraline"];
+const EXAMPLES = ["Lipitor", "Lisinopril", "Metformin", "Amoxicillin", "Zoloft"];
 
-/** "Is my medication free?" — answers from the formulary as the visitor types. */
-export function HeroSearch() {
+/**
+ * "Is my medication $0?" — answers from the formulary as the visitor types,
+ * by generic or brand name. `inline` is the quieter version used inside the
+ * FAQ.
+ */
+export function HeroSearch({ inline = false }: { inline?: boolean }) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const inputId = useId();
-  const results = useMemo(
-    () => (deferred.trim().length >= 2 ? searchFormulary(deferred) : []),
-    [deferred],
-  );
   const searching = deferred.trim().length >= 2;
-  const allHref = `${rxHref("medications")}?q=${encodeURIComponent(deferred.trim())}`;
+  const lookup = useMemo(() => (searching ? lookupMedication(deferred) : null), [deferred, searching]);
+  const results = lookup?.results ?? [];
+  const searchFor = lookup?.brand ? lookup.brand.generic : deferred.trim();
+  const allHref = `${rxHref("medications")}?q=${encodeURIComponent(searchFor)}`;
 
   return (
-    <div className={styles.heroSearch}>
+    <div className={styles.heroSearch} data-inline={inline || undefined}>
       <label htmlFor={inputId} className={styles.heroSearchLabel}>
-        Is my medication $0? Check now
+        {inline ? "Check a medication" : "Is my medication $0? Check now"}
       </label>
       <div className={styles.heroSearchField}>
         <Search size={20} aria-hidden />
@@ -34,7 +37,7 @@ export function HeroSearch() {
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder="Type a medication, e.g. atorvastatin"
+          placeholder="Brand or generic name, e.g. Lipitor"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-describedby={`${inputId}-status`}
@@ -51,12 +54,19 @@ export function HeroSearch() {
         </div>
       )}
       <p id={`${inputId}-status`} className="sr-only" aria-live="polite">
-        {searching ? `${results.length} matching medications on the $0 formulary` : ""}
+        {lookup
+          ? results.length
+            ? `${results.length} matching listings on the $0 formulary`
+            : lookup.suggestion
+              ? `No exact match. Did you mean ${lookup.suggestion.query}?`
+              : "No matching listing found"
+          : ""}
       </p>
-      {searching && (
+      {lookup && (
         <div className={styles.heroResults}>
           {results.length ? (
             <>
+              {lookup.brand && <BrandNote brand={lookup.brand} />}
               <ul>
                 {results.slice(0, 5).map((entry) => (
                   <li key={entry.id}>
@@ -73,15 +83,7 @@ export function HeroSearch() {
               </Link>
             </>
           ) : (
-            <div className={styles.heroNoMatch}>
-              <Truck size={20} aria-hidden />
-              <p>
-                <strong>Not on the $0 list?</strong> You still get a discounted price, and thousands of
-                medications ship 90 days from $14.95. Call RxValet care at{" "}
-                <a href={`tel:${RX_BRAND.carePhone.replace(/\D/g, "")}`}>{RX_BRAND.carePhone}</a> for your
-                lowest-cost option.
-              </p>
-            </div>
+            <NoListingFound lookup={lookup} onSuggest={setQuery} />
           )}
         </div>
       )}

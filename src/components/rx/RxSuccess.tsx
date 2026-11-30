@@ -4,6 +4,7 @@ import type { CheckoutConfirmation } from "@/lib/checkout-confirmation";
 import { RX_BRAND } from "@/convex/lib/rxBrand";
 import { RX_MEMBER_SERVICES } from "@/lib/rx/content";
 import { rxHref } from "@/lib/rx/routes";
+import { RX_DASHBOARD_HREF } from "@/lib/rx/site";
 import styles from "./rx.module.css";
 
 const COPY: Record<CheckoutConfirmation, { icon: typeof Info; title: string; lead: string }> = {
@@ -36,6 +37,11 @@ export function RxSuccess({ state }: { state: CheckoutConfirmation }) {
           </span>
           <h1 className={styles.pageTitle}>{title}</h1>
           <p className={styles.heroLead}>{lead}</p>
+          {state !== "unverified" && (
+            <Link href={RX_DASHBOARD_HREF} className={styles.enroll}>
+              Go to my account
+            </Link>
+          )}
         </div>
       </section>
       <section className={styles.section}>

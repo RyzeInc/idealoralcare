@@ -56,9 +56,14 @@ export async function POST(req: NextRequest) {
     const origin =
       req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "";
     const site = domainSite(new URL(req.url).hostname);
-    const returnUrl = site
-      ? `${site.origin}/assurevantage/manage-plans`
-      : `${origin}/health/manage-plans`;
+    // The Rx dashboard asks to come back to itself; nothing else is accepted.
+    const body = await req.json().catch(() => null);
+    const returnUrl =
+      body?.returnTo === "rx"
+        ? `${site?.origin ?? origin}/MMARX/dashboard`
+        : site
+          ? `${site.origin}/assurevantage/manage-plans`
+          : `${origin}/health/manage-plans`;
 
     // Create Stripe billing portal session
     const portalSession = await stripe.billingPortal.sessions.create({

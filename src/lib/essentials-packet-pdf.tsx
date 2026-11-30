@@ -25,6 +25,7 @@ import {
 import { isBflSlug, isRxSlug } from "@/convex/lib/productSlugs";
 import { resolveBflMemberCode } from "@/convex/lib/bflCodes";
 import { RECURO_VIRTUAL_CARE } from "@/convex/lib/virtualCareVendor";
+import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 
 /**
  * IDEAL HEALTH ESSENTIALS — MEMBER FULFILLMENT PACKET
@@ -1216,7 +1217,7 @@ function RxWelcomePage({ data }: { data: EssentialsPacketData }) {
         Dear {data.memberFirstName},
       </Text>
       {[
-        `Welcome to ${RX_PROGRAM.name}. You now have a better way to manage your household's medication budget. Your $0 Enhanced Medication Program includes over 1,000 commonly prescribed acute and routine medications at no cost to you, which means fewer surprises at the pharmacy and more confidence filling your prescriptions.`,
+        `Welcome to ${RX_PROGRAM.name}. You now have a better way to manage your household's medication budget. Your $0 Enhanced Medication Program includes ${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at no cost to you, which means fewer surprises at the pharmacy and more confidence filling your prescriptions.`,
         `Prescription needs change, and the program is built to support you through those changes — a first-time prescription, a switch, or a search for a more affordable option. You are not expected to figure everything out on your own. RxValet's live Customer Care Team is there when questions come up.`,
         `Many members print the medication list at ${RX_PROGRAM.formularyUrl} and share it with their physician so prescriptions can be written with savings in mind.`,
       ].map((para) => (
@@ -1323,7 +1324,7 @@ function RxProgramsPage({ data }: { data: EssentialsPacketData }) {
       {[
         [
           "$0 Enhanced Formulary",
-          `Over 1,000 commonly prescribed acute and routine medications — allergy, arthritis and pain, blood pressure and heart, cholesterol, cold and cough, diabetes, men's and women's health, mental health and more — at no cost. Search the list at ${RX_PROGRAM.formularyUrl}.`,
+          `${RX_FORMULARY_COUNT} commonly prescribed acute and routine medications and strengths — allergy, arthritis and pain, blood pressure and heart, cholesterol, cold and cough, diabetes, men's and women's health, mental health and more — at no cost. Search the list at ${RX_PROGRAM.formularyUrl}.`,
         ],
         [
           "Low-Cost Mail Order",
@@ -1370,8 +1371,8 @@ function RxProgramsPage({ data }: { data: EssentialsPacketData }) {
         <Text style={{ fontSize: 8.5, lineHeight: 1.4, color: GRAY }}>
           Pharmacy questions: RxValet Customer Care, {rxValet.phone},{" "}
           {RX_PROGRAM.careEmail}. Membership and billing: Member Services,{" "}
-          {ESSENTIALS_SUPPORT.phone}, {ESSENTIALS_SUPPORT.email},{" "}
-          {ESSENTIALS_SUPPORT.hours}.
+          {RX_BRAND.memberServicesPhone}, {RX_BRAND.memberServicesEmail},{" "}
+          {RX_BRAND.memberServicesHours}.
         </Text>
       </View>
 
@@ -1703,7 +1704,7 @@ function MembershipAgreementPage({ data }: { data: EssentialsPacketData }) {
         {isBflPacket(data)
           ? "Balance for Life services are provided by a third-party organization. Preferred Provider Network care is at additional self-pay cost or through your own insurance."
           : isRxPacket(data)
-            ? "Pharmacy programs are provided by RxValet, a third-party organization. Over 1,000 listed medications are available at no cost in the doses and quantities shown on the current formulary; other medications are discounted. After the first retail purchase, routine medications must be filled by mail order. GLP-1 and specialty medications are offered at separate member prices and require a valid prescription. Formulary, pricing and availability are set by RxValet and may change. Compounded medications are not FDA-approved."
+            ? `Pharmacy programs are provided by RxValet, a third-party organization. ${RX_FORMULARY_COUNT} listed medications and strengths are available at no cost in the doses and quantities shown on the current formulary; other medications are discounted. After the first retail purchase, routine medications must be filled by mail order. GLP-1 and specialty medications are offered at separate member prices and require a valid prescription. Formulary, pricing and availability are set by RxValet and may change. Compounded medications are not FDA-approved.`
             : "Telehealth and discount programs are provided through third-party organizations and are not connected to the Essentials provider."}
       </Text>
       {isRxPacket(data) ? (
@@ -1754,7 +1755,7 @@ function MembershipAgreementPage2({ data }: { data: EssentialsPacketData }) {
       <Text style={{ ...s.h4, marginTop: 0 }}>Cancellation Policy</Text>
       {[
         isRxPacket(data)
-          ? `To cancel, contact Member Services at ${ESSENTIALS_SUPPORT.phone} or ${ESSENTIALS_SUPPORT.email}.`
+          ? `To cancel, contact Member Services at ${RX_BRAND.memberServicesPhone} or ${RX_BRAND.memberServicesEmail}.`
           : "To cancel, notify Provider by email at support@getidealoh.com.",
         "Cancellation requests must be received at least 30 days in advance to avoid charges for the following month.",
         "Requests received within less than 30 days will result in a charge for the subsequent month.",

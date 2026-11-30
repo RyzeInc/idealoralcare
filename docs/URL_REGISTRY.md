@@ -68,6 +68,7 @@ Reachable without a link but never indexed. Sign-in, checkout, and the member's 
 | --- | --- | --- | --- |
 | `/MMARX/checkout` | The Rx membership's own checkout: payment method, inline account, member details, advisor, signed agreement and terms, then Stripe.<br><em>Public; account creation is inline. noindex.</em> | Public | — |
 | `/MMARX/success` | Stripe return page for Rx-only orders; verifies the session read-only and explains next steps.<br><em>noindex.</em> | Public | — |
+| `/MMARX/dashboard` | The Rx member's card, documents, medication checker, saved list and billing; shows other memberships on the account with a link to /assurevantage/dashboard.<br><em>Signed-out visitors are redirected to /MMARX/sign-in by the proxy. noindex.</em> | Member | — |
 | `/newideal/checkout` | Stripe checkout for Essentials and Oral Care, with the signed membership agreement persisted at signing.<br><em>Intentionally public — authentication happens inline, as on /health/checkout.</em> | Public | — |
 | `/newideal/success` | Post-payment confirmation for the /newideal checkout. | Public | — |
 | `/health/sign-in` | Clerk-backed sign-in, hosted on our domain rather than Clerk's. | Public | — |
@@ -86,7 +87,8 @@ Public lead capture. These feed the Partner Kit Leads and Partner Applications q
 
 | Path | Purpose | Access | Sitemap |
 | --- | --- | --- | --- |
-| `/MMARX/sso-callback` | Completes Google sign-in started on the Rx checkout and returns there.<br><em>noindex.</em> | Public | — |
+| `/MMARX/sso-callback` | Completes Google sign-in started on the Rx checkout or sign-in wizard and returns there.<br><em>noindex.</em> | Public | — |
+| `/MMARX/sign-in` | Step-by-step sign-in for Rx members: email, then password, emailed code or second factor; password reset and first-time setup stay inside the wizard.<br><em>Public; runs on assurevantage.com, the Clerk primary. Returns only to /MMARX paths. noindex.</em> | Public | — |
 | `/register` | Sign the Partner Agreement and W-9, or upload completed forms.<br><em>Naming is inverted against /register/partnerkit: this is the signing flow, that one is the sign-up form. Worth renaming before either URL is printed on collateral.</em> | Public | Yes |
 | `/register/partnerkit` | Agency and business registration form requesting the partner kit.<br><em>Feeds Admin → Partner Kit Leads.</em> | Public | Yes |
 | `/register/rep` | Onboarding submission for brokers, agencies, and front-line reps.<br><em>Feeds Admin → Partner Applications.</em> | Public | Yes |
@@ -410,6 +412,8 @@ Disallow: /health/sso-callback
 Disallow: /health/claim-invite
 Disallow: /health/admin-redirect
 Disallow: /health/plans/
+Disallow: /MMARX/dashboard
+Disallow: /MMARX/sign-in
 ```
 
 A trailing slash is load-bearing: `/health/plans/` blocks the plan detail pages while leaving `/health/plans` itself indexable.

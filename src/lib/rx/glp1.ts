@@ -2,7 +2,8 @@
  * RxValet GLP-1 Weight-Loss Program — flat monthly member prices by dose,
  * transcribed from "GLP1 Weight Management Flyer with pricing 2027"
  * (Notes/RXValet), prices as of 7/23/2026. Shipping is included on every
- * order. Update PRICES_AS_OF with the table when RxValet sends new pricing.
+ * order. The site no longer prints this date (it read as stale); update the
+ * table and GLP1_PRICES_AS_OF together when RxValet sends new pricing.
  */
 export const GLP1_PRICES_AS_OF = "July 23, 2026";
 
@@ -166,7 +167,7 @@ export function lowestPrice(meds: Glp1Medication[]): number {
 }
 
 export const GLP1_DISCLOSURES = [
-  `Prices are flat monthly member costs as of ${GLP1_PRICES_AS_OF} and are subject to change. Starter-dose pricing applies to months 1–2; maintenance doses cost more.`,
+  "Prices are flat monthly member costs from RxValet's current price sheet, charged in addition to the AssureVantage Rx membership, and are subject to change. Starter-dose pricing applies to months 1–2; maintenance doses cost more.",
   "A valid prescription is required. Compounded medications are prepared by a licensed pharmacy and are not FDA-approved.",
   "Mounjaro® is not currently available; RxValet Direct moves Mounjaro® prescriptions to Zepbound®.",
   "Wegovy® and Ozempic® are trademarks of Novo Nordisk. Zepbound®, Mounjaro® and Foundayo® are trademarks of Eli Lilly and Company. Other trademarks belong to their respective owners.",

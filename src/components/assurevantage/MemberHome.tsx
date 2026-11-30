@@ -10,6 +10,8 @@ import ProviderSearch from "@/components/health/tabs/ProviderSearchTab";
 import Teledentistry from "@/components/health/tabs/TeledentistryTab";
 import FamilySection from "@/components/health/FamilySection";
 import ProfileCompletionPrompt from "@/components/health/ProfileCompletionPrompt";
+import { isRxSlug } from "@/convex/lib/productSlugs";
+import { RX_DASHBOARD_HREF } from "@/lib/rx/site";
 import styles from "./experience.module.css";
 type MembershipData = {
   products: { id: string; slug: string; name: string; status: string }[];
@@ -178,6 +180,18 @@ export function MemberHome() {
                       Balance for Life member code: {data.profile.bflMemberCode}
                     </p>
                   )}
+                </div>
+              )}
+              {data.products.some((p) => isRxSlug(p.slug)) && (
+                <div className={styles.notice} style={{ marginTop: 20 }}>
+                  <h3>AssureVantage Rx</h3>
+                  <p>
+                    Your pharmacy card, medication checker and Rx billing
+                    have their own page.
+                  </p>
+                  <a href={RX_DASHBOARD_HREF} className={styles.textLink}>
+                    Open my AssureVantage Rx account →
+                  </a>
                 </div>
               )}
               {data.benefits.length === 0 ? (

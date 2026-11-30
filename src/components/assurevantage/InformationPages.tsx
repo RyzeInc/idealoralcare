@@ -474,9 +474,16 @@ export function TermsPage() {
 /**
  * The AssureVantage privacy policy text, shared by /assurevantage/privacy and
  * the standalone Rx site's /MMARX/privacy so the two never drift apart.
- * `support` is how each site points members at their support team.
+ * `support` is how each site points members at their support team, and
+ * `providerServices` names the outside services that site's members use.
  */
-export function PrivacyPolicyBody({ support }: { support: ReactNode }) {
+export function PrivacyPolicyBody({
+  support,
+  providerServices = "Clinical, pharmacy, laboratory, dental and wellbeing services",
+}: {
+  support: ReactNode;
+  providerServices?: string;
+}) {
   return (
     <>
           <p>
@@ -496,7 +503,7 @@ export function PrivacyPolicyBody({ support }: { support: ReactNode }) {
           </p>
           <h2>Provider services</h2>
           <p>
-            Clinical, pharmacy, laboratory, dental and wellbeing services may be
+            {providerServices} may be
             delivered by separate providers. Their services have their own
             notices and privacy practices. Review those notices when registering
             with or using a provider.

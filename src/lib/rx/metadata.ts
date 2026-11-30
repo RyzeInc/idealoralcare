@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { ASSURE_URL } from "@/lib/assure-content";
 import { rxHref, type RxPage } from "./routes";
+import { RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 
 const PAGES: Partial<Record<RxPage, { title: string; description: string; noindex?: boolean }>> = {
   home: {
-    title: "AssureVantage Rx — 1,000+ medications at $0 for your household",
+    title: `AssureVantage Rx — ${RX_FORMULARY_COUNT} medications at $0 for your household`,
     description:
-      "AssureVantage Rx, powered by RxValet: over 1,000 prescriptions at $0, 90-day mail order from $14.95, insulin and GLP-1 member pricing — one $19.95/month membership for your whole household.",
+      `AssureVantage Rx, powered by RxValet: ${RX_FORMULARY_COUNT} medications and strengths at $0, 90-day mail order from $14.95, insulin and GLP-1 member pricing — one $19.95/month membership for your whole household.`,
   },
   medications: {
     title: "$0 Medication List — AssureVantage Rx",
@@ -35,6 +36,16 @@ const PAGES: Partial<Record<RxPage, { title: string; description: string; noinde
   privacy: {
     title: "Privacy Policy — AssureVantage Rx",
     description: "How information is used to operate and support AssureVantage Rx membership.",
+  },
+  "sign-in": {
+    title: "Member sign in — AssureVantage Rx",
+    description: "Sign in to your AssureVantage Rx member account: your pharmacy card, medication checker and billing.",
+    noindex: true,
+  },
+  dashboard: {
+    title: "My account — AssureVantage Rx",
+    description: "Your AssureVantage Rx member card, medications and billing.",
+    noindex: true,
   },
   "sso-callback": {
     title: "Secure sign-in — AssureVantage Rx",

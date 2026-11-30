@@ -1,5 +1,6 @@
 import type { MutationCtx } from "../_generated/server";
 import { RX_MONTHLY_CENTS, RX_SLUG } from "./productSlugs";
+import { RX_FORMULARY_COUNT } from "./rxBrand";
 
 /**
  * AssureVantage Rx, powered by RxValet — the pharmacy piece of Essentials sold
@@ -9,7 +10,7 @@ import { RX_MONTHLY_CENTS, RX_SLUG } from "./productSlugs";
  * maintenance scripts sweep every "newideal" product into that site.
  */
 export const RX_INCLUSIONS = [
-  "1,000+ commonly prescribed acute and routine medications at $0 on the Enhanced formulary",
+  `${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at $0 on the Enhanced formulary`,
   "Thousands of other medications from $14.95 for a 90-day mail-order fill",
   "One membership card for everyone in your household",
   "70,000+ participating retail pharmacies nationwide",

@@ -235,3 +235,24 @@ test("AssureVantage checkout runs only on assurevantage.com and legacy service p
   }
   expect(mocks.auth).not.toHaveBeenCalled();
 });
+
+test("a signed-out Rx member signs in on the Rx wizard, not the AssureVantage portal page", async () => {
+  const response = await proxy(
+    new NextRequest("https://www.assurevantage.com/MMARX/dashboard?from=email"),
+    event,
+  );
+  const target = new URL(response!.headers.get("location")!);
+  expect(target.origin).toBe("https://www.assurevantage.com");
+  expect(target.pathname).toBe("/MMARX/sign-in");
+  expect(target.searchParams.get("redirect_url")).toBe("/MMARX/dashboard?from=email");
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+
+test("the Rx sign-in page itself stays public", async () => {
+  const response = await proxy(
+    new NextRequest("https://www.assurevantage.com/MMARX/sign-in"),
+    event,
+  );
+  expect(response?.headers.get("location") ?? null).toBeNull();
+  expect(mocks.auth).not.toHaveBeenCalled();
+});

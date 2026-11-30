@@ -20,7 +20,7 @@ import { RX_BRAND } from "@/convex/lib/rxBrand";
 import { RX_DISCLAIMER } from "@/lib/rx/content";
 import { rxHref } from "@/lib/rx/routes";
 import { MMARX_REP_CODE } from "@/lib/rx/site";
-import { useRxProduct } from "./EnrollButton";
+import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
 import styles from "./rx.module.css";
 
 type PaymentMethod = "card" | "ach";
@@ -154,12 +154,17 @@ export function RxCheckout() {
         <div className={`${styles.container} ${styles.narrow}`}>
           <h1 className={styles.checkoutTitle}>Enrollment opens soon.</h1>
           <p>
-            AssureVantage Rx enrollment isn&apos;t open yet. Questions? Call RxValet Customer Care at{" "}
+            AssureVantage Rx enrollment isn&apos;t open yet. Leave your email or mobile number and we&apos;ll tell you
+            the moment it opens. Questions? Call RxValet Customer Care at{" "}
             <a href={`tel:${RX_BRAND.carePhone.replace(/\D/g, "")}`}>{RX_BRAND.carePhone}</a>.
           </p>
-          <Link href={rxHref("home")} className={styles.button}>
-            Back to AssureVantage Rx
-          </Link>
+          <EnrollmentDate tone="light" />
+          <div className={styles.heroActions}>
+            <EnrollButton />
+            <Link href={rxHref("home")} className={styles.textLink}>
+              Back to AssureVantage Rx
+            </Link>
+          </div>
         </div>
       </section>
     );

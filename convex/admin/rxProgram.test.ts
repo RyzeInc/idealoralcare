@@ -62,6 +62,7 @@ describe("AssureVantage Rx product family", () => {
     expect(html).toContain("006053");
     expect(html).toContain("GIH1000");
     expect(html).toContain("https://www.assurevantage.com/MMARX/medications");
+    expect(html).toContain("https://www.assurevantage.com/MMARX/sign-in");
     expect(html).not.toMatch(/BestChoice/i);
     expect(html).not.toMatch(/getidealoh\.com/);
   });
@@ -140,5 +141,33 @@ describe("eligibility files", () => {
     });
     expect(combined.content).toMatch(/rx_buyer.*Rx only/);
     expect(combined.memberCount).toBe(2);
+  });
+});
+
+describe("Get notified when enrollment opens", () => {
+  test("stores an email or US phone once, normalized; rejects anything else", async () => {
+    const t = convexTest(schema);
+    expect(await t.mutation(api.newsletter.joinRxWaitlist, { contact: " Pat@Example.com ", source: "/MMARX" })).toEqual({
+      channel: "email",
+    });
+    await t.mutation(api.newsletter.joinRxWaitlist, { contact: "pat@example.com", source: "/MMARX/glp-1" });
+    expect(await t.mutation(api.newsletter.joinRxWaitlist, { contact: "+1 (614) 555-0182" })).toEqual({
+      channel: "phone",
+    });
+    await expect(t.mutation(api.newsletter.joinRxWaitlist, { contact: "call me" })).rejects.toThrow();
+    await expect(t.mutation(api.newsletter.joinRxWaitlist, { contact: "555-0182" })).rejects.toThrow();
+
+    const rows = await t.run((ctx) => ctx.db.query("rxWaitlist").collect());
+    expect(rows.map((r) => [r.contact, r.channel, r.source])).toEqual([
+      ["pat@example.com", "email", "/MMARX"],
+      ["6145550182", "phone", undefined],
+    ]);
+  });
+
+  test("only /MMARX pages are recorded as the source", async () => {
+    const t = convexTest(schema);
+    await t.mutation(api.newsletter.joinRxWaitlist, { contact: "a@b.co", source: "https://evil.test" });
+    const [row] = await t.run((ctx) => ctx.db.query("rxWaitlist").collect());
+    expect(row.source).toBeUndefined();
   });
 });

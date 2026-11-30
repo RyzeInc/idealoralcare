@@ -244,10 +244,26 @@ export const SITE_ROUTES: SiteRoute[] = [
   {
     path: "/MMARX/sso-callback",
     title: "AssureVantage Rx Google sign-in callback",
-    purpose: "Completes Google sign-in started on the Rx checkout and returns there.",
+    purpose: "Completes Google sign-in started on the Rx checkout or sign-in wizard and returns there.",
     area: "Registration",
     auth: "none",
     notes: "noindex.",
+  },
+  {
+    path: "/MMARX/sign-in",
+    title: "AssureVantage Rx member sign-in",
+    purpose: "Step-by-step sign-in for Rx members: email, then password, emailed code or second factor; password reset and first-time setup stay inside the wizard.",
+    area: "Registration",
+    auth: "none",
+    notes: "Public; runs on assurevantage.com, the Clerk primary. Returns only to /MMARX paths. noindex.",
+  },
+  {
+    path: "/MMARX/dashboard",
+    title: "AssureVantage Rx member account",
+    purpose: "The Rx member's card, documents, medication checker, saved list and billing; shows other memberships on the account with a link to /assurevantage/dashboard.",
+    area: "Member portal",
+    auth: "member",
+    notes: "Signed-out visitors are redirected to /MMARX/sign-in by the proxy. noindex.",
   },
   {
     path: "/newideal/checkout",
@@ -1117,6 +1133,8 @@ export const ROBOTS_DISALLOW: string[] = [
   "/health/admin-redirect",
   // Children only — /health/plans itself is a primary landing page.
   "/health/plans/",
+  "/MMARX/dashboard",
+  "/MMARX/sign-in",
 ];
 
 /** Routes that are public *and* indexable — the sitemap's contents. */

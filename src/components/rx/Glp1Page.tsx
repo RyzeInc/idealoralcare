@@ -7,12 +7,12 @@ import { RX_BRAND } from "@/convex/lib/rxBrand";
 import {
   GLP1_DISCLOSURES,
   GLP1_MEDICATIONS,
-  GLP1_PRICES_AS_OF,
   RXVALET_DIRECT_ALSO,
   lowestPrice,
   type Glp1Solution,
 } from "@/lib/rx/glp1";
-import { EnrollButton } from "./EnrollButton";
+import { formatPrice } from "@/lib/health-plans/types";
+import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
 import { Reveal } from "./Motion";
 import styles from "./rx.module.css";
 
@@ -43,6 +43,8 @@ export function Glp1Page() {
   const med = GLP1_MEDICATIONS.find((m) => m.key === medKey)!;
   const dose = med.doses[Math.min(doseIndex, med.doses.length - 1)];
   const max = Math.max(...med.doses.map((d) => d.monthlyUsd));
+  const { monthly, monthlyCents } = useRxProduct();
+  const allIn = (usd: number) => formatPrice(usd * 100 + monthlyCents);
 
   const pick = (key: string) => {
     setMedKey(key);
@@ -124,7 +126,10 @@ export function Glp1Page() {
           <Reveal className={styles.sectionHead}>
             <p className={styles.eyebrow}>Your monthly price, by dose</p>
             <h2>Know your price before you fill.</h2>
-            <p>Choose a medication and dose. Prices are flat monthly member costs as of {GLP1_PRICES_AS_OF}.</p>
+            <p>
+              Choose a medication and dose. Medication prices are flat monthly member costs, paid on top of your{" "}
+              {monthly}/mo AssureVantage Rx membership.
+            </p>
           </Reveal>
           <div className={styles.doseExplorer}>
             <div className={styles.medPicker} role="tablist" aria-label="GLP-1 medications">
@@ -186,6 +191,10 @@ export function Glp1Page() {
                 <span key={`${med.key}-${dose.dose}`}>{usd(dose.monthlyUsd)}</span>
                 <small>/month · shipping included</small>
               </p>
+              <p className={styles.allIn}>
+                {usd(dose.monthlyUsd)} medication + {monthly} membership ={" "}
+                <strong>{allIn(dose.monthlyUsd)}/mo</strong> in total
+              </p>
               <p className={styles.fine}>
                 {dose.starter
                   ? "Starter dose — this price applies to months 1–2."
@@ -211,14 +220,11 @@ export function Glp1Page() {
             </div>
           </div>
           <Reveal className={styles.alsoAvailable}>
-            <h3>Also available through RxValet Direct</h3>
-            <ul>
-              {RXVALET_DIRECT_ALSO.map((m) => (
-                <li key={m.name}>
-                  {m.name} <strong>{usd(m.monthlyUsd)}/mo</strong>
-                </li>
-              ))}
-            </ul>
+            <p>
+              <strong>Also through RxValet Direct:</strong>{" "}
+              {RXVALET_DIRECT_ALSO.map((m) => `${m.name} ${usd(m.monthlyUsd)}/mo`).join(" and ")}, plus your
+              membership.
+            </p>
           </Reveal>
         </div>
       </section>
@@ -257,7 +263,7 @@ export function Glp1Page() {
         </div>
       </section>
 
-      <section className={styles.closing}>
+      <section className={styles.closing} data-rx-hide-bar>
         <div className={styles.container}>
           <Reveal>
             <h2>Find your best-value GLP-1.</h2>
@@ -271,11 +277,12 @@ export function Glp1Page() {
                 Call {RX_BRAND.carePhone}
               </a>
             </div>
+            <EnrollmentDate />
           </Reveal>
         </div>
       </section>
 
-      <section className={styles.disclosures}>
+      <section className={styles.disclosures} data-rx-hide-bar>
         <div className={styles.container}>
           {GLP1_DISCLOSURES.map((line) => (
             <p key={line}>{line}</p>

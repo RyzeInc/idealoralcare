@@ -5,6 +5,7 @@ import React, { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/health-plans/types";
+import { RX_BRAND } from "@/convex/lib/rxBrand";
 
 interface EssentialsMembershipModalProps {
   isOpen: boolean;
@@ -223,8 +224,8 @@ export const EssentialsMembershipModal: React.FC<EssentialsMembershipModalProps>
                 <li>
                   {isRx ? (
                     <>
-                      To cancel, contact Member Services at <strong>844-433-2502</strong> or{" "}
-                      <strong>info@getidealhealth.com</strong>.
+                      To cancel, contact Member Services at <strong>{RX_BRAND.memberServicesPhone}</strong> or{" "}
+                      <strong>{RX_BRAND.memberServicesEmail}</strong>.
                     </>
                   ) : (
                     <>

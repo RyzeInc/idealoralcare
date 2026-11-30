@@ -2,7 +2,7 @@
 import { action, internalAction } from "../_generated/server";
 import { requireServiceOrAccessAction, serviceSecretArg } from "../lib/serviceAuth";
 import { v } from "convex/values";
-import { getBaseUrl } from "../lib/env";
+import { getAssureBaseUrl, getBaseUrl } from "../lib/env";
 import { sendViaResendOrThrow } from "../lib/resend";
 import { EMAIL_TEMPLATES } from "../lib/emailTemplates";
 import { memberBrandFields, memberDocumentPrefix } from "../lib/memberBrand";
@@ -316,7 +316,8 @@ export const sendEssentialsPacketEmail = action({
           planName: args.planName,
           effectiveDate: args.effectiveDate,
           memberServicesPhone: "844-433-2502",
-          portalUrl: baseUrl,
+          // AssureVantage Rx members are never sent to getidealoh.com, the default base URL.
+          portalUrl: args.appUrl ?? getAssureBaseUrl(),
         })
       : isBfl
       ? EMAIL_TEMPLATES["bfl-fulfillment-packet"].render({

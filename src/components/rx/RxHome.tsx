@@ -21,16 +21,18 @@ import {
   Wallet,
   Bug,
 } from "lucide-react";
-import { RX_BRAND } from "@/convex/lib/rxBrand";
+import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 import { CONDITIONS, type ConditionKey } from "@/lib/rx/formulary";
 import { RX_FAQ, RX_STATS, RX_STEPS } from "@/lib/rx/content";
 import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { RX_INCLUSIONS } from "@/convex/lib/rxCatalog";
 import { rxHref } from "@/lib/rx/routes";
-import { EnrollButton, useRxProduct } from "./EnrollButton";
+import { formatPrice } from "@/lib/health-plans/types";
+import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
 import { HeroSearch } from "./HeroSearch";
 import { CountUp, Reveal } from "./Motion";
-import { ProgramWheel } from "./ProgramWheel";
+import { ProgramCards } from "./ProgramCards";
+import { WhoToCall } from "./WhoToCall";
 import styles from "./rx.module.css";
 
 const CONDITION_ICONS: Record<ConditionKey, typeof HeartPulse> = {
@@ -77,7 +79,7 @@ function MemberCardVisual() {
 }
 
 export function RxHome() {
-  const { monthly } = useRxProduct();
+  const { monthly, monthlyCents } = useRxProduct();
   const compounded = GLP1_MEDICATIONS.filter((m) => m.solution === "compounded");
   const brand = GLP1_MEDICATIONS.filter((m) => m.solution === "brand");
 
@@ -96,7 +98,7 @@ export function RxHome() {
               AssureVantage Rx · powered by RxValet
             </p>
             <h1 className={styles.heroTitle}>
-              Over 1,000 prescriptions.
+              {RX_FORMULARY_COUNT} prescriptions.
               <span className={styles.heroZero}> $0 at the pharmacy.</span>
             </h1>
             <p className={styles.heroLead}>
@@ -109,6 +111,7 @@ export function RxHome() {
                 Browse the $0 list
               </Link>
             </div>
+            <EnrollmentDate />
             <ul className={styles.heroTrust}>
               <li>
                 <Check size={16} aria-hidden /> 70,000+ pharmacies
@@ -209,14 +212,9 @@ export function RxHome() {
           <Reveal className={styles.sectionHead}>
             <p className={styles.eyebrow}>Your complete pharmacy solution</p>
             <h2>Six programs working for every prescription.</h2>
-            <p>
-              Fully integrated savings programs from RxValet. Select a program to see how it lowers what your
-              household pays.
-            </p>
+            <p>Fully integrated savings programs from RxValet, each lowering what your household pays.</p>
           </Reveal>
-          <Reveal>
-            <ProgramWheel />
-          </Reveal>
+          <ProgramCards />
         </div>
       </section>
 
@@ -293,15 +291,16 @@ export function RxHome() {
               Compare GLP-1 prices by dose
             </Link>
             <p className={styles.fine}>
-              Prescription required. Compounded medications are not FDA-approved. Starter-dose prices; maintenance
-              doses cost more.
+              Medication prices are on top of your {monthly}/mo membership, so compounded GLP-1 starts at{" "}
+              {formatPrice(lowestPrice(compounded) * 100 + monthlyCents)}/mo all in. Prescription required.
+              Compounded medications are not FDA-approved. Starter-dose prices; maintenance doses cost more.
             </p>
           </Reveal>
         </div>
       </section>
 
       {/* ── Pricing ──────────────────────────────────────────── */}
-      <section className={`${styles.section} ${styles.sectionTint}`} id="pricing">
+      <section className={`${styles.section} ${styles.sectionTint}`} id="pricing" data-rx-hide-bar>
         <div className={`${styles.container} ${styles.pricingGrid}`}>
           <Reveal>
             <p className={styles.eyebrow}>Simple pricing</p>
@@ -333,6 +332,7 @@ export function RxHome() {
               ))}
             </ul>
             <EnrollButton label="Enroll my household" />
+            <EnrollmentDate tone="light" />
             <p className={styles.fine}>
               Monthly membership. Not insurance. Your effective date appears on your member card.
             </p>
@@ -348,28 +348,39 @@ export function RxHome() {
             <h2>Everything you need to know.</h2>
           </Reveal>
           <div className={styles.faq}>
-            {RX_FAQ.map(([q, a]) => (
-              <details key={q}>
+            {RX_FAQ.map(({ q, a, checker }, i) => (
+              <details key={q} open={i < 2}>
                 <summary>{q}</summary>
                 <p>{a}</p>
+                {checker && (
+                  <div className={styles.faqChecker}>
+                    <HeroSearch inline />
+                  </div>
+                )}
               </details>
             ))}
           </div>
+          <Reveal className={styles.faqWho}>
+            <WhoToCall />
+          </Reveal>
         </div>
       </section>
 
       {/* ── Closing CTA ──────────────────────────────────────── */}
-      <section className={styles.closing}>
+      <section className={styles.closing} data-rx-hide-bar>
         <div className={styles.container}>
           <Reveal>
             <h2>Feel better about what you pay at the pharmacy.</h2>
-            <p>Over 1,000 medications at $0 for your whole household — {monthly} a month.</p>
+            <p>
+              {RX_FORMULARY_COUNT} medications and strengths at $0 for your whole household — {monthly} a month.
+            </p>
             <div className={styles.heroActions}>
               <EnrollButton variant="light" />
               <a className={styles.ghost} href={`tel:${RX_BRAND.carePhone.replace(/\D/g, "")}`}>
                 Questions? {RX_BRAND.carePhone}
               </a>
             </div>
+            <EnrollmentDate />
           </Reveal>
         </div>
       </section>

@@ -2,26 +2,42 @@
 
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BellRing, CalendarDays } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { CatalogProduct } from "@/lib/health-plans/types";
 import { formatPrice } from "@/lib/health-plans/types";
 import { RX_MONTHLY_CENTS, RX_SLUG } from "@/convex/lib/productSlugs";
 import { rxHref } from "@/lib/rx/routes";
+import { RX_COVERAGE_STARTS } from "@/lib/rx/site";
+import { useOpenNotify } from "./NotifyDialog";
 import styles from "./rx.module.css";
 
 /** The Rx membership as the catalog prices it, or null until it is configured. */
-export function useRxProduct(): { product: CatalogProduct | null; loading: boolean; monthly: string } {
+export function useRxProduct(): {
+  product: CatalogProduct | null;
+  loading: boolean;
+  /** False only once the catalog has answered and the product is not switched on. */
+  open: boolean;
+  monthly: string;
+  monthlyCents: number;
+} {
   const product = useQuery(api.catalog.queries.getBySlug, { slug: RX_SLUG }) as CatalogProduct | null | undefined;
   const live = product && product.isVisible !== false ? product : null;
+  const monthlyCents = live?.pricing.monthlyCardCents ?? RX_MONTHLY_CENTS;
   return {
     product: live,
     loading: product === undefined,
-    monthly: formatPrice(live?.pricing.monthlyCardCents ?? RX_MONTHLY_CENTS),
+    open: product === undefined || !!live,
+    monthly: formatPrice(monthlyCents),
+    monthlyCents,
   };
 }
 
-/** Opens the AssureVantage Rx checkout (/MMARX/checkout). */
+/**
+ * Opens the AssureVantage Rx checkout (/MMARX/checkout). Until the product is
+ * switched on in the catalog it becomes "Get notified", which collects an
+ * email or phone number instead of leading nowhere.
+ */
 export function EnrollButton({
   compact = false,
   label,
@@ -33,13 +49,15 @@ export function EnrollButton({
   variant?: "primary" | "light";
   tabIndex?: number;
 }) {
-  const { product, loading, monthly } = useRxProduct();
+  const { open, monthly } = useRxProduct();
+  const openNotify = useOpenNotify();
   const className = `${styles.enroll} ${compact ? styles.enrollCompact : ""} ${variant === "light" ? styles.enrollLight : ""}`;
 
-  if (!loading && !product) {
+  if (!open) {
     return (
-      <button type="button" className={className} disabled tabIndex={tabIndex}>
-        Enrollment opens soon
+      <button type="button" className={className} onClick={() => openNotify?.()} tabIndex={tabIndex}>
+        <BellRing size={compact ? 16 : 18} aria-hidden />
+        {compact ? "Get notified" : "Get notified when enrollment opens"}
       </button>
     );
   }
@@ -48,5 +66,17 @@ export function EnrollButton({
       {label ?? (compact ? "Enroll now" : `Enroll for ${monthly}/mo`)}
       <ArrowRight size={compact ? 16 : 18} aria-hidden />
     </Link>
+  );
+}
+
+/** "Coverage begins January 1, 2027", shown beside the call to action until enrollment opens. */
+export function EnrollmentDate({ tone = "dark" }: { tone?: "dark" | "light" }) {
+  const { open } = useRxProduct();
+  if (open) return null;
+  return (
+    <p className={styles.enrollmentDate} data-tone={tone}>
+      <CalendarDays size={16} aria-hidden />
+      Enrollment opens soon · coverage begins {RX_COVERAGE_STARTS}
+    </p>
   );
 }

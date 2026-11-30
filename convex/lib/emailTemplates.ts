@@ -14,7 +14,7 @@ import { RECURO_VIRTUAL_CARE } from "./virtualCareVendor";
 
 import { getBaseUrl } from "./env";
 import { BFL_BRAND } from "./bflBrand";
-import { RX_BRAND } from "./rxBrand";
+import { RX_BRAND, RX_FORMULARY_COUNT } from "./rxBrand";
 import {
   ESSENTIALS_BFL_GROUP_NUMBER,
   ESSENTIALS_RX_BIN,
@@ -635,7 +635,7 @@ function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
       <div style="background: ${RX_BRAND.heroGradient}; background-color: ${RX_BRAND.navyMid}; padding: 30px 24px; text-align: center; border-radius: 12px 12px 0 0;">
         <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #bfe6ff;">AssureVantage &middot; powered by RxValet</p>
         <h1 style="margin: 0; font-size: 24px; color: #ffffff;">Welcome to AssureVantage Rx</h1>
-        <p style="margin: 8px 0 0; font-size: 14px; color: #dbeafe;">Over 1,000 medications at $0 &mdash; one card for your whole household</p>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #dbeafe;">${RX_FORMULARY_COUNT} medications and strengths at $0 &mdash; one card for your whole household</p>
       </div>
 
       <div style="padding: 28px 24px;">
@@ -668,6 +668,11 @@ function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
           </ol>
         </div>
 
+        <div style="text-align: center; margin: 0 0 20px;">
+          <a href="${escapeHtml(base)}/MMARX/sign-in" style="display: inline-block; background: ${RX_BRAND.blueDeep}; color: #ffffff; padding: 12px 24px; border-radius: 999px; font-weight: bold; font-size: 14px; text-decoration: none;">Open my member account</a>
+          <p style="margin: 8px 0 0; font-size: 12px; color: #64748b;">Your card, medication checker and billing, any time. Sign in with this email address.</p>
+        </div>
+
         <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 10px; padding: 20px; margin-bottom: 16px;">
           <h3 style="margin: 0 0 10px; font-size: 15px; color: ${RX_BRAND.navy};">Also included</h3>
           <ul style="margin: 0; padding: 0 0 0 20px; font-size: 13px; line-height: 1.9; color: #334155;">
@@ -681,7 +686,8 @@ function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
           <p style="font-size: 13px; color: #334155; margin: 0; line-height: 1.7;">
             Pharmacy questions: RxValet Customer Care, <strong>${RX_BRAND.carePhone}</strong> or
             <a href="mailto:${RX_BRAND.careEmail}" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">${RX_BRAND.careEmail}</a>.
-            Membership and billing: Member Services, <strong>${escapeHtml(data.memberServicesPhone)}</strong>, Mon&ndash;Fri 9am&ndash;6pm.
+            Membership and billing: Member Services, <strong>${escapeHtml(data.memberServicesPhone)}</strong> or
+            <a href="mailto:${RX_BRAND.memberServicesEmail}" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">${RX_BRAND.memberServicesEmail}</a>, Mon&ndash;Fri 9am&ndash;6pm.
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { RX_BRAND } from "@/convex/lib/rxBrand";
+import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 
 /**
  * AssureVantage Rx site copy. Every claim comes from RxValet's 2026 materials
@@ -8,7 +8,7 @@ import { RX_BRAND } from "@/convex/lib/rxBrand";
  */
 
 export const RX_STATS = [
-  { value: 1000, suffix: "+", label: "medications at $0 on the Enhanced formulary" },
+  { value: RX_FORMULARY_COUNT, suffix: "", label: "medications and strengths at $0 on the Enhanced formulary" },
   { value: 70000, suffix: "+", label: "participating retail pharmacies nationwide" },
   { value: 3200, suffix: "+", label: "medications by mail order, 90 days from $14.95" },
   { value: 1, suffix: "", label: "card for everyone in your household" },
@@ -40,8 +40,8 @@ export const RX_PROGRAMS: {
   {
     key: "formulary",
     title: "$0 formulary program",
-    short: "1,000+ medications at no cost",
-    body: "Commonly prescribed acute and routine medications at little to no cost, including over 1,000 at $0 on the Enhanced formulary.",
+    short: `${RX_FORMULARY_COUNT} listings at no cost`,
+    body: `Commonly prescribed acute and routine medications at little to no cost, including ${RX_FORMULARY_COUNT} medications and strengths at $0 on the Enhanced formulary.`,
     detail: [
       "Allergy, arthritis and pain, blood pressure and heart, cholesterol, cold and cough, diabetes, men's and women's health, mental health and more.",
       "Listed doses and quantities are covered at $0. Medications not on the list are still discounted.",
@@ -119,7 +119,7 @@ export const RX_STEPS = [
 ] as const;
 
 export const RX_PROGRAM_DETAILS = [
-  "Your $0 Enhanced Medication Program provides access to over 1,000 routinely prescribed acute and routine medications at no cost to you, plus thousands of other medications at a fraction of the retail price.",
+  `Your $0 Enhanced Medication Program lists ${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at no cost to you, plus thousands of other medications at a fraction of the retail price.`,
   "Pick up your prescription at the participating retail pharmacy of your choice. There are more than 70,000 in the network.",
   "Only certain doses and quantities of each medication are offered through the program.",
   "After your first retail purchase, all routine medications must be filled through the mail-order service. RxValet will contact you and transfer your prescription.",
@@ -128,50 +128,53 @@ export const RX_PROGRAM_DETAILS = [
   "Members can use the diabetic supply, international pharmacy and Prescription Assistance programs.",
 ] as const;
 
-export const RX_FAQ: [string, string][] = [
-  [
-    "What does AssureVantage Rx cost?",
-    "$19.95 a month for the member and everyone in the household. There is no separate charge per person, and one card works for the whole household.",
-  ],
-  [
-    "Is this insurance?",
-    "No. AssureVantage Rx is a prescription savings membership powered by RxValet. It is not insurance and does not satisfy the Affordable Care Act's minimum essential coverage requirement.",
-  ],
-  [
-    "Which medications are free?",
-    "Over 1,000 commonly prescribed acute, preventive and routine medications on the $0 Enhanced formulary, in the doses and quantities listed. Search the full list before you enroll, and share it with your doctor.",
-  ],
-  [
-    "What if my medication isn't on the list?",
-    "You still get a discounted price. Thousands of other medications start at $14.95 for a 90-day supply by mail order. For certain medications that cost more than $200, RxValet's Prescription Assistance Program may lower the cost further.",
-  ],
-  [
-    "Where do I fill my prescriptions?",
-    "Your first fill can be at any of 70,000+ participating retail pharmacies. After that, routine medications are filled through mail order and shipped to you. RxValet contacts you to transfer the prescription.",
-  ],
-  [
-    "How do I get my card?",
-    "Right after enrollment you receive a welcome email with your member card, welcome packet and agreement. The card shows the BIN, PCN and Rx Group your pharmacist needs.",
-  ],
-  [
-    "When does my membership start?",
-    "Your effective date appears on your member card and welcome packet. Memberships take effect on the first day of the month after the billing cycle in which you enroll and pay.",
-  ],
-  [
-    "How does GLP-1 weight management work?",
-    "Talk to an RxValet Customer Care Specialist. They review your prescription, confirm your address, obtain the prescription and ship your medication, usually within two days, with refills managed for you. Compounded and FDA-approved brand options are available at flat monthly member prices.",
-  ],
-  [
-    "How do I cancel?",
-    "Email Member Services at least 30 days before your next billing date to avoid the following month's charge. You'll receive a confirmation when your request is processed.",
-  ],
+/** Home-page FAQ. The first two open by default; `checker` embeds the medication search in the answer. */
+export const RX_FAQ: { q: string; a: string; checker?: true }[] = [
+  {
+    q: "What does AssureVantage Rx cost?",
+    a: "$19.95 a month for the member and everyone in the household. There is no separate charge per person, and one card works for the whole household.",
+  },
+  {
+    q: "Is this insurance?",
+    a: "No. AssureVantage Rx is a prescription savings membership powered by RxValet. It is not insurance and does not satisfy the Affordable Care Act's minimum essential coverage requirement.",
+  },
+  {
+    q: "Which medications are free?",
+    a: `${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths on the $0 Enhanced formulary, in the doses and quantities listed. Check yours below by brand or generic name, then share the full list with your doctor.`,
+    checker: true,
+  },
+  {
+    q: "What if my medication isn't on the list?",
+    a: "You still get a discounted price. Thousands of other medications start at $14.95 for a 90-day supply by mail order. For certain medications that cost more than $200, RxValet's Prescription Assistance Program may lower the cost further.",
+  },
+  {
+    q: "Where do I fill my prescriptions?",
+    a: "Your first fill can be at any of 70,000+ participating retail pharmacies. After that, routine medications are filled through mail order and shipped to you. RxValet contacts you to transfer the prescription.",
+  },
+  {
+    q: "How do I get my card?",
+    a: "Right after enrollment you receive a welcome email with your member card, welcome packet and agreement. The card shows the BIN, PCN and Rx Group your pharmacist needs.",
+  },
+  {
+    q: "When does my membership start?",
+    a: "Your effective date appears on your member card and welcome packet. Memberships take effect on the first day of the month after the billing cycle in which you enroll and pay.",
+  },
+  {
+    q: "How does GLP-1 weight management work?",
+    a: "Talk to an RxValet Customer Care Specialist. They review your prescription, confirm your address, obtain the prescription and ship your medication, usually within two days, with refills managed for you. Compounded and FDA-approved brand options are available at flat monthly member prices.",
+  },
+  {
+    q: "How do I cancel?",
+    a: `Email Member Services at ${RX_BRAND.memberServicesEmail} or call ${RX_BRAND.memberServicesPhone} at least 30 days before your next billing date to avoid the following month's charge. You'll receive a confirmation when your request is processed.`,
+  },
 ];
 
 export const RX_DISCLAIMER =
   "AssureVantage Rx is a prescription savings membership and is NOT insurance. It does not satisfy the Affordable Care Act minimum essential coverage requirement. Pharmacy programs are provided by RxValet, a third-party organization. Only the doses and quantities listed on the formulary are offered at $0; formulary, prices and program availability are set by RxValet and may change. Compounded medications are not FDA-approved.";
 
+/** AssureVantage Member Services: membership, billing and cancellation. */
 export const RX_MEMBER_SERVICES = {
-  phone: "844-433-2502",
-  email: "info@getidealhealth.com",
-  hours: "Mon–Fri 9am–6pm",
+  phone: RX_BRAND.memberServicesPhone,
+  email: RX_BRAND.memberServicesEmail,
+  hours: RX_BRAND.memberServicesHours,
 } as const;
