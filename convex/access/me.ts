@@ -4,7 +4,7 @@
  */
 
 import { mutation, query } from "../_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { PARTNER_ROLES, ROLE_INFO } from "../lib/access/catalog";
 import { activePartnerRole, hasAnyPortalPermission, resolveAccess } from "../lib/access/resolve";
 import { describeRole } from "../lib/access/manage";
@@ -55,7 +55,7 @@ export const setActivePartnerRole = mutation({
       .first();
     const role = await ctx.db.get(args.roleId);
     if (!profile || !role || role.profileId !== profile._id || role.status !== "active" || !PARTNER_ROLES.includes(role.role)) {
-      throw new Error("That role isn't available.");
+      throw new ConvexError("That role isn't available.");
     }
     await ctx.db.patch(profile._id, { activePartnerRoleId: role._id, updatedAt: Date.now() });
     return null;

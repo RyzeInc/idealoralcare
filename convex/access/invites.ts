@@ -20,7 +20,7 @@
 import { action, internalMutation, internalQuery, mutation, query } from "../_generated/server";
 import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { requireAuthAction, type AuthIdentity } from "../lib/authGuards";
 import { assureClerkSecret, clerkSecretForTokenIdentifier } from "../lib/clerkInstance";
@@ -97,7 +97,7 @@ export const _createInvitation = internalMutation({
   },
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
-    if (!args.roles.length) throw new Error("Give this person at least one role.");
+    if (!args.roles.length) throw new ConvexError("Give this person at least one role.");
     await ensureBuiltInPacks(ctx);
     const email = normalizeAccessEmail(args.email);
     const existing = await ctx.db
@@ -105,7 +105,7 @@ export const _createInvitation = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", email))
       .first();
     if (existing) await assertCanChange(ctx, access, existing);
-    if (existing?.status === "suspended") throw new Error("This person is suspended. Reactivate them before adding roles.");
+    if (existing?.status === "suspended") throw new ConvexError("This person is suspended. Reactivate them before adding roles.");
 
     const profileId = existing?._id ?? (await upsertProfile(ctx, { email, name: args.name, phone: args.phone, status: "invited", actor: identity.clerkUserId }));
     const profile = (await ctx.db.get(profileId))!;
@@ -213,8 +213,8 @@ export const _refreshInvitation = internalMutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
-    if (profile.status !== "invited") throw new Error("This person has already accepted their invitation.");
+    if (!profile) throw new ConvexError("Person not found");
+    if (profile.status !== "invited") throw new ConvexError("This person has already accepted their invitation.");
     await assertCanChange(ctx, access, profile);
     const now = Date.now();
     await ctx.db.patch(profile._id, {
@@ -249,7 +249,7 @@ export const revokeInvite = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile || profile.status !== "invited") throw new Error("No pending invitation for this person.");
+    if (!profile || profile.status !== "invited") throw new ConvexError("No pending invitation for this person.");
     await assertCanChange(ctx, access, profile);
     await ctx.db.patch(profile._id, { inviteTokenHash: undefined, inviteExpiry: undefined, updatedAt: Date.now() });
     await auditAccess(ctx, identity, "invite.revoke", `Cancelled the invitation link for ${profile.email}`, { type: "accessProfiles", id: String(profile._id) });
@@ -319,7 +319,7 @@ async function activateInvitedProfile(
     .query("accessProfiles")
     .withIndex("by_clerk_id", (q) => q.eq("clerkUserId", clerkUserId))
     .first();
-  if (linked && linked._id !== profile._id) throw new Error(audit.conflict);
+  if (linked && linked._id !== profile._id) throw new ConvexError(audit.conflict);
   const now = Date.now();
   await ctx.db.patch(profile._id, {
     clerkUserId,
@@ -346,10 +346,10 @@ export const _claim = internalMutation({
   args: { token: v.string(), clerkUserId: v.string(), verifiedEmails: v.array(v.string()) },
   handler: async (ctx, args) => {
     const profile = await profileForToken(ctx, args.token);
-    if (!profile || profile.status !== "invited") throw new Error("This invitation link is not valid. Ask for a new one.");
-    if (!profile.inviteExpiry || profile.inviteExpiry < Date.now()) throw new Error("This invitation has expired. Ask for a new one.");
+    if (!profile || profile.status !== "invited") throw new ConvexError("This invitation link is not valid. Ask for a new one.");
+    if (!profile.inviteExpiry || profile.inviteExpiry < Date.now()) throw new ConvexError("This invitation has expired. Ask for a new one.");
     if (!args.verifiedEmails.includes(profile.email)) {
-      throw new Error(`Sign in with ${maskEmail(profile.email)} (verified) to accept this invitation.`);
+      throw new ConvexError(`Sign in with ${maskEmail(profile.email)} (verified) to accept this invitation.`);
     }
     return await activateInvitedProfile(ctx, profile, args.clerkUserId, {
       actor: { clerkUserId: args.clerkUserId },
@@ -364,7 +364,7 @@ export const _claim = internalMutation({
 export const _claimByEmail = internalMutation({
   args: { clerkUserId: v.string(), verifiedEmails: v.array(v.string()) },
   handler: async (ctx, args) => {
-    if (!args.verifiedEmails.length) throw new Error("Verify your email address, then try again.");
+    if (!args.verifiedEmails.length) throw new ConvexError("Verify your email address, then try again.");
     let closed: Doc<"accessProfiles"> | null = null;
     for (const email of new Set(args.verifiedEmails)) {
       const profile = await findProfileByEmail(ctx, email);
@@ -380,8 +380,8 @@ export const _claimByEmail = internalMutation({
         conflict: SELF_CONFLICT,
       });
     }
-    if (closed) throw new Error(`The invitation for ${closed.email} expired or was cancelled. Ask the person who invited you for a new one.`);
-    throw new Error(`There's no invitation for ${args.verifiedEmails.join(", ")}. Ask the person who invited you to send one to this address.`);
+    if (closed) throw new ConvexError(`The invitation for ${closed.email} expired or was cancelled. Ask the person who invited you for a new one.`);
+    throw new ConvexError(`There's no invitation for ${args.verifiedEmails.join(", ")}. Ask the person who invited you to send one to this address.`);
   },
 });
 
@@ -435,9 +435,9 @@ async function verifiedEmailsFor(
   const response = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(clerkUserId)}`, {
     headers: { Authorization: `Bearer ${secret}` },
   });
-  if (!response.ok) throw new Error("Could not verify your account. Try again.");
+  if (!response.ok) throw new ConvexError("Could not verify your account. Try again.");
   const user = await response.json();
-  if (user.id !== clerkUserId) throw new Error("Could not verify your account.");
+  if (user.id !== clerkUserId) throw new ConvexError("Could not verify your account.");
   return (user.email_addresses ?? [])
     .filter((e: { verification?: { status?: string } }) => e.verification?.status === "verified")
     .map((e: { email_address: string }) => e.email_address.trim().toLowerCase());
@@ -466,8 +466,8 @@ export const _profileToLink = internalQuery({
   handler: async (ctx, args) => {
     await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
-    if (profile.status !== "invited") throw new Error("This person is already linked to an account.");
+    if (!profile) throw new ConvexError("Person not found");
+    if (profile.status !== "invited") throw new ConvexError("This person is already linked to an account.");
     return { email: profile.email };
   },
 });
@@ -477,10 +477,10 @@ export const _linkAccount = internalMutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
-    if (profile.status !== "invited") throw new Error("This person is already linked to an account.");
+    if (!profile) throw new ConvexError("Person not found");
+    if (profile.status !== "invited") throw new ConvexError("This person is already linked to an account.");
     await assertCanChange(ctx, access, profile);
-    if (args.clerkUserId === identity.clerkUserId) throw new Error("That's your own account. Another admin has to change your access.");
+    if (args.clerkUserId === identity.clerkUserId) throw new ConvexError("That's your own account. Another admin has to change your access.");
     return await activateInvitedProfile(ctx, profile, args.clerkUserId, {
       actor: identity,
       action: "invite.link",
@@ -522,7 +522,7 @@ export const linkExistingAccount = action({
     const { email } = await ctx.runQuery(internal.access.invites._profileToLink, { profileId: args.profileId });
     const match = await findAccountForEmail(email);
     if (match.kind !== "found") {
-      throw new Error(
+      throw new ConvexError(
         match.kind === "unconfigured"
           ? "Account lookup isn't set up on this deployment. Send them a new link instead."
           : match.kind === "none"

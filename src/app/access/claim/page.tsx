@@ -8,6 +8,7 @@ import { useAction, useConvexAuth, useQuery } from 'convex/react';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
 import { useMoveOldLogin } from '@/components/auth/useMoveOldLogin';
+import { errorText } from '@/lib/convex-error-text';
 
 /**
  * Accept an access invitation. The person signs in (or creates an account)
@@ -51,8 +52,7 @@ function useAccept() {
       setState('done');
       setTimeout(() => router.push(result.home), result.warnings.length ? 4000 : 1500);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : String(err);
-      setError(raw.match(/Uncaught Error: ([\s\S]*?)(?:\n|$)/)?.[1] ?? raw);
+      setError(errorText(err));
       setState('idle');
     }
   };

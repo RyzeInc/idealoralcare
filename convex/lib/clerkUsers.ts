@@ -3,6 +3,7 @@
  * VERIFIED. Linking access to an account by email relies on this: signing up
  * with someone else's address must never take over their access.
  */
+import { ConvexError } from "convex/values";
 export async function verifiedClerkUserIdsForEmail(
   secret: string,
   email: string,
@@ -12,7 +13,7 @@ export async function verifiedClerkUserIdsForEmail(
     `https://api.clerk.com/v1/users?email_address=${encodeURIComponent(address)}`,
     { headers: { Authorization: `Bearer ${secret}` } },
   );
-  if (!response.ok) throw new Error(`Clerk lookup failed (${response.status})`);
+  if (!response.ok) throw new ConvexError(`Clerk lookup failed (${response.status})`);
   const body: unknown = await response.json();
   const users: Array<{
     id: string;

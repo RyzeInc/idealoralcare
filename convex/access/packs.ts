@@ -10,7 +10,7 @@
 import { mutation, query } from "../_generated/server";
 import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { BUILT_IN_PACKS, OWNER_PACK_KEY, PERMISSIONS, PERMISSION_KEYS, builtInPack, isPermission, roleCanHold, ROLE_TYPES } from "../lib/access/catalog";
 import { roleTypeValidator } from "../lib/access/validators";
 import { ensureBuiltInPacks, provisionRole } from "../lib/access/provision";
@@ -61,12 +61,12 @@ export const ensureBuiltIns = mutation({
 
 function cleanPack(args: { name: string; description: string; roles: string[]; permissions: string[] }) {
   const name = args.name.trim();
-  if (!name || name.length > 60) throw new Error("Give the pack a name of up to 60 characters.");
+  if (!name || name.length > 60) throw new ConvexError("Give the pack a name of up to 60 characters.");
   const description = args.description.trim().slice(0, 300);
   const roles = [...new Set(args.roles)].filter((r): r is (typeof ROLE_TYPES)[number] => (ROLE_TYPES as readonly string[]).includes(r));
-  if (!roles.length) throw new Error("Choose at least one role this pack is for.");
+  if (!roles.length) throw new ConvexError("Choose at least one role this pack is for.");
   const unknown = args.permissions.filter((p) => !isPermission(p));
-  if (unknown.length) throw new Error(`Unknown permissions: ${unknown.join(", ")}`);
+  if (unknown.length) throw new ConvexError(`Unknown permissions: ${unknown.join(", ")}`);
   // Keep catalog order, and drop permissions none of the pack's roles can hold.
   const permissions = PERMISSION_KEYS.filter((p) => args.permissions.includes(p) && roles.some((r) => roleCanHold(r, p)));
   return { name, description, roles, permissions };
@@ -112,11 +112,11 @@ export const updatePack = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const existing = await ctx.db.get(args.packId);
-    if (!existing) throw new Error("Pack not found");
+    if (!existing) throw new ConvexError("Pack not found");
     const next = cleanPack(args);
     if (existing.key === OWNER_PACK_KEY) {
       if (!sameSet(next.permissions, existing.permissions) || !sameSet(next.roles, existing.roles)) {
-        throw new Error("The Owner pack always grants the whole console. Use another pack for narrower access.");
+        throw new ConvexError("The Owner pack always grants the whole console. Use another pack for narrower access.");
       }
     }
     const added = next.permissions.filter((p) => !existing.permissions.includes(p));
@@ -125,7 +125,7 @@ export const updatePack = mutation({
       (p) => isPermission(p) && PERMISSIONS[p].portal === "admin" && !access.permissions.includes(p),
     );
     if (!access.isOwner && beyondActor) {
-      throw new Error("You can't edit a pack that includes permissions you don't have.");
+      throw new ConvexError("You can't edit a pack that includes permissions you don't have.");
     }
     await ctx.db.patch(args.packId, { ...next, updatedBy: identity.clerkUserId, updatedAt: Date.now() });
     await reprovisionPackHolders(ctx, args.packId, identity.clerkUserId);
@@ -142,7 +142,7 @@ export const duplicatePack = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const source = await ctx.db.get(args.packId);
-    if (!source) throw new Error("Pack not found");
+    if (!source) throw new ConvexError("Pack not found");
     const pack = cleanPack({ name: args.name, description: source.description, roles: source.roles, permissions: source.key === OWNER_PACK_KEY ? [] : source.permissions });
     assertCanGrantPermissions(access, pack.permissions, `"${pack.name}"`);
     const now = Date.now();
@@ -166,11 +166,11 @@ export const setPackArchived = mutation({
   handler: async (ctx, args) => {
     const { identity } = await requireAccessManager(ctx);
     const pack = await ctx.db.get(args.packId);
-    if (!pack) throw new Error("Pack not found");
-    if (pack.builtIn) throw new Error("Built-in packs can't be archived. Reset or edit it instead.");
+    if (!pack) throw new ConvexError("Pack not found");
+    if (pack.builtIn) throw new ConvexError("Built-in packs can't be archived. Reset or edit it instead.");
     if (args.archived) {
       const inUse = (await ctx.db.query("accessRoles").collect()).some((r) => r.packIds.includes(args.packId));
-      if (inUse) throw new Error("Remove this pack from everyone who has it before archiving it.");
+      if (inUse) throw new ConvexError("Remove this pack from everyone who has it before archiving it.");
     }
     await ctx.db.patch(args.packId, { archived: args.archived, updatedBy: identity.clerkUserId, updatedAt: Date.now() });
     await auditAccess(ctx, identity, args.archived ? "pack.archive" : "pack.restore", `${args.archived ? "Archived" : "Restored"} access pack "${pack.name}"`, { type: "accessPacks", id: String(pack._id) });
@@ -185,7 +185,7 @@ export const resetPack = mutation({
     const { identity, access } = await requireAccessManager(ctx);
     const pack = await ctx.db.get(args.packId);
     const def = pack?.builtIn ? builtInPack(pack.key) : undefined;
-    if (!pack || !def) throw new Error("Only built-in packs can be reset.");
+    if (!pack || !def) throw new ConvexError("Only built-in packs can be reset.");
     assertCanGrantPermissions(access, def.permissions.filter((p) => !pack.permissions.includes(p)), `"${def.name}"`);
     await ctx.db.patch(args.packId, {
       name: def.name,

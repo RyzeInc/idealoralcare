@@ -340,9 +340,4 @@ export function AccessPreview({
   );
 }
 
-export function errorText(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err);
-  // Convex wraps server errors as "[CONVEX ...] Uncaught Error: message at handler ..."
-  const match = raw.match(/(?:Uncaught (?:Convex)?Error: )([\s\S]*?)(?:\n\s+at |$)/);
-  return (match?.[1] ?? raw).trim();
-}
+export { errorText } from '@/lib/convex-error-text';

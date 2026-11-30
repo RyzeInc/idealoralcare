@@ -10,6 +10,7 @@
  * where a check reads those tables directly.
  */
 
+import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import {
@@ -30,7 +31,7 @@ type AnyCtx = QueryCtx | MutationCtx;
 export function normalizeAccessEmail(value: string): string {
   const email = value.trim().toLowerCase();
   if (email.length > 254 || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)) {
-    throw new Error("Enter a valid email address.");
+    throw new ConvexError("Enter a valid email address.");
   }
   return email;
 }
@@ -436,7 +437,7 @@ export async function assertOwnersRemain(ctx: MutationCtx, losingProfileId: Id<"
   const { profileIds, legacyOwners } = await activeOwnerProfileIds(ctx);
   if (losingProfileId) profileIds.delete(String(losingProfileId));
   const remaining = profileIds.size + legacyOwners - (losingLegacyOwner ? 1 : 0);
-  if (remaining < 1) throw new Error("At least one active owner must remain.");
+  if (remaining < 1) throw new ConvexError("At least one active owner must remain.");
 }
 
 /**

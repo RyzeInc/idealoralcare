@@ -9,7 +9,7 @@
 import { mutation, query } from "../_generated/server";
 import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { roleTypeValidator } from "../lib/access/validators";
 import { OWNER_PACK_KEY, PAGES, canSee } from "../lib/access/catalog";
 import { computeAccess, loadPacks } from "../lib/access/resolve";
@@ -181,10 +181,10 @@ export const updateProfile = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
-    if (!access.isOwner && (await profileIsOwner(ctx, profile._id))) throw new Error("Only an owner can change an owner's details.");
+    if (!profile) throw new ConvexError("Person not found");
+    if (!access.isOwner && (await profileIsOwner(ctx, profile._id))) throw new ConvexError("Only an owner can change an owner's details.");
     const name = args.name.trim();
-    if (!name) throw new Error("Enter a name.");
+    if (!name) throw new ConvexError("Enter a name.");
     await ctx.db.patch(profile._id, {
       name,
       phone: args.phone?.trim() || undefined,
@@ -201,7 +201,7 @@ export const addRole = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
+    if (!profile) throw new ConvexError("Person not found");
     await assertCanChange(ctx, access, profile);
     const packs = await validateRoleSpec(ctx, args.role, profile, await rolesOf(ctx, profile._id));
     assertCanGrantPacks(access, packs);
@@ -238,12 +238,12 @@ export const updateRole = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const role = await ctx.db.get(args.roleId);
-    if (!role) throw new Error("Role not found");
+    if (!role) throw new ConvexError("Role not found");
     const profile = (await ctx.db.get(role.profileId))!;
     await assertCanChange(ctx, access, profile);
     const packs = await validatePacksForRole(ctx, role.role, args.packIds);
     assertCanGrantPacks(access, packs.filter((p) => !role.packIds.includes(p._id)));
-    if (role.role === "carrier" && !args.label?.trim()) throw new Error("Enter the carrier's name.");
+    if (role.role === "carrier" && !args.label?.trim()) throw new ConvexError("Enter the carrier's name.");
 
     const wasOwner = await profileIsOwner(ctx, profile._id);
     await ctx.db.patch(role._id, {
@@ -268,7 +268,7 @@ export const removeRole = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const role = await ctx.db.get(args.roleId);
-    if (!role) throw new Error("Role not found");
+    if (!role) throw new ConvexError("Role not found");
     const profile = (await ctx.db.get(role.profileId))!;
     await assertCanChange(ctx, access, profile);
     const description = await describeRole(ctx, role);
@@ -290,9 +290,9 @@ export const setPersonStatus = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
+    if (!profile) throw new ConvexError("Person not found");
     await assertCanChange(ctx, access, profile);
-    if (args.status === "active" && !profile.clerkUserId) throw new Error("This person hasn't accepted their invitation yet.");
+    if (args.status === "active" && !profile.clerkUserId) throw new ConvexError("This person hasn't accepted their invitation yet.");
     if (args.status === "suspended" && (await profileIsOwner(ctx, profile._id))) await assertOwnersRemain(ctx, profile._id);
     await ctx.db.patch(profile._id, { status: args.status, updatedAt: Date.now() });
     const warnings = await provisionProfile(ctx, profile._id, identity.clerkUserId);
@@ -307,8 +307,8 @@ export const deleteInvitation = mutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
-    if (profile.status !== "invited" || profile.clerkUserId) throw new Error("Only unaccepted invitations can be deleted. Suspend people who have signed in.");
+    if (!profile) throw new ConvexError("Person not found");
+    if (profile.status !== "invited" || profile.clerkUserId) throw new ConvexError("Only unaccepted invitations can be deleted. Suspend people who have signed in.");
     await assertCanChange(ctx, access, profile);
     for (const role of await rolesOf(ctx, profile._id)) {
       await ctx.db.patch(role._id, { status: "suspended" });

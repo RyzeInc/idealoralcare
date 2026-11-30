@@ -38,7 +38,7 @@ export async function requireAccessManager(ctx: AnyCtx): Promise<{ identity: Aut
 export function assertCanGrantPacks(access: ResolvedAccess, packs: Doc<"accessPacks">[]) {
   for (const pack of packs) {
     if (pack.key === OWNER_PACK_KEY && !access.isOwner) {
-      throw new Error("Only an owner can grant the Owner pack.");
+      throw new ConvexError("Only an owner can grant the Owner pack.");
     }
     assertCanGrantPermissions(access, pack.permissions, `"${pack.name}"`);
   }
@@ -50,7 +50,7 @@ export function assertCanGrantPermissions(access: ResolvedAccess, permissions: s
     if (!isPermission(p)) continue;
     const info: PermissionInfo = PERMISSIONS[p];
     if (info.portal === "admin" && !access.permissions.includes(p)) {
-      throw new Error(`You can't grant ${what} because it includes "${info.label}", which you don't have.`);
+      throw new ConvexError(`You can't grant ${what} because it includes "${info.label}", which you don't have.`);
     }
   }
 }
@@ -69,10 +69,10 @@ export async function profileIsOwner(ctx: AnyCtx, profileId: Id<"accessProfiles"
 /** Rules 1 and 2 for any change to someone else's access. */
 export async function assertCanChange(ctx: AnyCtx, access: ResolvedAccess, profile: Doc<"accessProfiles">) {
   if (profile.clerkUserId && profile.clerkUserId === access.clerkUserId) {
-    throw new Error("You can't change your own access. Ask another admin.");
+    throw new ConvexError("You can't change your own access. Ask another admin.");
   }
   if (!access.isOwner && (await profileIsOwner(ctx, profile._id))) {
-    throw new Error("Only an owner can change an owner's access.");
+    throw new ConvexError("Only an owner can change an owner's access.");
   }
 }
 
@@ -97,30 +97,30 @@ export async function validateRoleSpec(
   existing: Doc<"accessRoles">[],
 ): Promise<Doc<"accessPacks">[]> {
   const info = ROLE_INFO[spec.role];
-  if (!info) throw new Error("Unknown role.");
+  if (!info) throw new ConvexError("Unknown role.");
   if (info.link === "partner" || info.link === "agency") {
-    if (!spec.partnerId) throw new Error(`Choose the ${info.link === "agency" ? "agency" : "partner"} for this ${info.label} role.`);
+    if (!spec.partnerId) throw new ConvexError(`Choose the ${info.link === "agency" ? "agency" : "partner"} for this ${info.label} role.`);
     const partner = await ctx.db.get(spec.partnerId);
-    if (!partner) throw new Error("That partner no longer exists.");
+    if (!partner) throw new ConvexError("That partner no longer exists.");
     if (info.link === "partner" && partner.type !== spec.role) {
-      throw new Error(`${partner.name} is not a ${info.label}.`);
+      throw new ConvexError(`${partner.name} is not a ${info.label}.`);
     }
     if (spec.leaderId) {
       const leader = await ctx.db.get(spec.leaderId);
-      if (!leader || leader.partnerId !== spec.partnerId) throw new Error("That person record does not belong to this partner.");
+      if (!leader || leader.partnerId !== spec.partnerId) throw new ConvexError("That person record does not belong to this partner.");
       if (leader.clerkUserId && profile?.clerkUserId !== leader.clerkUserId) {
-        throw new Error("That person record is already linked to a different account.");
+        throw new ConvexError("That person record is already linked to a different account.");
       }
     }
   } else if (spec.partnerId || spec.leaderId) {
-    throw new Error(`A ${info.label} role is not linked to a partner.`);
+    throw new ConvexError(`A ${info.label} role is not linked to a partner.`);
   }
   if (info.link === "group") {
-    if (!spec.groupId || !(await ctx.db.get(spec.groupId))) throw new Error("Choose the organization for this role.");
+    if (!spec.groupId || !(await ctx.db.get(spec.groupId))) throw new ConvexError("Choose the organization for this role.");
   } else if (spec.groupId) {
-    throw new Error(`A ${info.label} role is not linked to an organization.`);
+    throw new ConvexError(`A ${info.label} role is not linked to an organization.`);
   }
-  if (info.link === "label" && !spec.label?.trim()) throw new Error("Enter the carrier's name.");
+  if (info.link === "label" && !spec.label?.trim()) throw new ConvexError("Enter the carrier's name.");
 
   const duplicate = existing.find(
     (r) =>
@@ -129,18 +129,18 @@ export async function validateRoleSpec(
       r.groupId === spec.groupId &&
       (spec.role !== "carrier" || r.label?.trim().toLowerCase() === spec.label?.trim().toLowerCase()),
   );
-  if (duplicate) throw new Error(`This person already has that ${info.label} role.`);
+  if (duplicate) throw new ConvexError(`This person already has that ${info.label} role.`);
   return await validatePacksForRole(ctx, spec.role, spec.packIds);
 }
 
 export async function validatePacksForRole(ctx: AnyCtx, role: RoleType, packIds: Id<"accessPacks">[]) {
-  if (!packIds.length) throw new Error("Choose at least one access pack.");
+  if (!packIds.length) throw new ConvexError("Choose at least one access pack.");
   const packs: Doc<"accessPacks">[] = [];
   for (const id of new Set(packIds)) {
     const pack = await ctx.db.get(id);
-    if (!pack || pack.archived) throw new Error("One of the chosen access packs no longer exists.");
+    if (!pack || pack.archived) throw new ConvexError("One of the chosen access packs no longer exists.");
     if (!pack.roles.includes(role)) {
-      throw new Error(`"${pack.name}" is not meant for a ${ROLE_INFO[role].label} role.`);
+      throw new ConvexError(`"${pack.name}" is not meant for a ${ROLE_INFO[role].label} role.`);
     }
     packs.push(pack);
   }

@@ -20,7 +20,7 @@
  */
 
 import { action, internalMutation, internalQuery } from "../_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { requireAuthAction } from "../lib/authGuards";
 import { assureClerkSecret, isAssureTokenIdentifier } from "../lib/clerkInstance";
@@ -38,7 +38,7 @@ async function assureUser(secret: string, clerkUserId: string): Promise<ClerkUse
     headers: { Authorization: `Bearer ${secret}` },
   });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Clerk lookup failed (${response.status})`);
+  if (!response.ok) throw new ConvexError(`Clerk lookup failed (${response.status})`);
   return (await response.json()) as ClerkUser;
 }
 
@@ -98,9 +98,9 @@ export const _profileLogin = internalQuery({
   handler: async (ctx, args) => {
     await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile) throw new Error("Person not found");
+    if (!profile) throw new ConvexError("Person not found");
     if (!profile.clerkUserId || profile.status === "invited") {
-      throw new Error("This person hasn't accepted their invitation yet. Use “Link their existing account” instead.");
+      throw new ConvexError("This person hasn't accepted their invitation yet. Use “Link their existing account” instead.");
     }
     return { email: profile.email, clerkUserId: profile.clerkUserId };
   },
@@ -111,9 +111,16 @@ export const _moveForAdmin = internalMutation({
   handler: async (ctx, args) => {
     const { identity, access } = await requireAccessManager(ctx);
     const profile = await ctx.db.get(args.profileId);
-    if (!profile || profile.clerkUserId !== args.oldClerkUserId) throw new Error("This person's login changed meanwhile. Try again.");
+    if (!profile || profile.clerkUserId !== args.oldClerkUserId) throw new ConvexError("This person's login changed meanwhile. Try again.");
     await assertCanChange(ctx, access, profile);
-    const moved = await relinkClerkIdInDb(ctx, args.oldClerkUserId, args.newClerkUserId);
+    let moved: Record<string, number>;
+    try {
+      moved = await relinkClerkIdInDb(ctx, args.oldClerkUserId, args.newClerkUserId);
+    } catch {
+      throw new ConvexError(
+        `The AssureVantage login for ${profile.email} already has access of its own, so nothing was moved. Find that person in Access & Roles and remove their separate access first.`,
+      );
+    }
     await recordAdminAction(ctx, identity, {
       action: "access.login.move",
       targetType: "accessProfiles",
@@ -134,19 +141,19 @@ export const moveToAssureLogin = action({
   handler: async (ctx, args): Promise<{ moved: boolean }> => {
     const { email, clerkUserId } = await ctx.runQuery(internal.access.relink._profileLogin, { profileId: args.profileId });
     const secret = assureClerkSecret();
-    if (!secret) throw new Error("Account lookup isn't set up on this deployment.");
+    if (!secret) throw new ConvexError("Account lookup isn't set up on this deployment.");
     const ids = await verifiedClerkUserIdsForEmail(secret, email);
     if (!ids.length) {
-      throw new Error(
+      throw new ConvexError(
         `No AssureVantage login has verified ${email} yet. Ask them to create one at ${getAssureBaseUrl()}/assurevantage/sign-up with that email and enter the code Clerk sends, then try again.`,
       );
     }
-    if (ids.length > 1) throw new Error(`More than one AssureVantage login has verified ${email}. Contact support to merge them.`);
+    if (ids.length > 1) throw new ConvexError(`More than one AssureVantage login has verified ${email}. Contact support to merge them.`);
     if (ids[0] === clerkUserId) {
-      throw new Error("They're already on their AssureVantage login. If they still can't get in, have them sign out and sign back in at assurevantage.com.");
+      throw new ConvexError("They're already on their AssureVantage login. If they still can't get in, have them sign out and sign back in at assurevantage.com.");
     }
     if (await assureUser(secret, clerkUserId)) {
-      throw new Error("Their current login still signs in to assurevantage.com, so it was left alone.");
+      throw new ConvexError("Their current login still signs in to assurevantage.com, so it was left alone.");
     }
     await ctx.runMutation(internal.access.relink._moveForAdmin, { profileId: args.profileId, oldClerkUserId: clerkUserId, newClerkUserId: ids[0] });
     return { moved: true };

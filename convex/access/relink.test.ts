@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { convexTest } from "convex-test";
+import { ConvexError } from "convex/values";
 import schema from "../schema";
 import { api } from "../_generated/api";
 import { resolveAccess } from "../lib/access/resolve";
@@ -116,7 +117,10 @@ describe("an admin moving someone's login", () => {
     clerkApp({ dylan: [], kyle_new: [{ email: "kyle@ryze.test", verified: true }] });
     expect(await s.dylan.action(api.access.relink.moveToAssureLogin, { profileId: s.kyleProfile })).toEqual({ moved: true });
     expect((await s.t.run((ctx) => resolveAccess(ctx, "kyle_new"))).isOwner).toBe(true);
-    await expect(s.dylan.action(api.access.relink.moveToAssureLogin, { profileId: s.kyleProfile })).rejects.toThrow(/already on their AssureVantage login/);
+    // Production hides plain errors as "Server Error"; explanations must be ConvexErrors.
+    const already = await s.dylan.action(api.access.relink.moveToAssureLogin, { profileId: s.kyleProfile }).catch((err) => err);
+    expect(already).toBeInstanceOf(ConvexError);
+    expect(already.data).toMatch(/already on their AssureVantage login/);
   });
 });
 
