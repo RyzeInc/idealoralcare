@@ -763,6 +763,7 @@ async function sendPacket(
       essentialsMemberNumber: data.essentialsMemberNumber,
       essentialsGroupNumber: data.essentialsGroupNumber,
       bflMemberCode: data.bflMemberCode,
+      rxSite: data.rxSite,
                   brand: data.brand,
       planName: data.planName,
       coverageType: essentialsCoverageForSlug(data.productSlug),

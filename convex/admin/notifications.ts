@@ -64,6 +64,7 @@ export const resendMemberPacket = action({
         essentialsMemberNumber: data.essentialsMemberNumber,
         essentialsGroupNumber: data.essentialsGroupNumber,
         bflMemberCode: data.bflMemberCode,
+        rxSite: data.rxSite,
                   brand: data.brand,
         planName: data.planName,
         coverageType,

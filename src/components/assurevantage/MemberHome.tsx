@@ -16,6 +16,8 @@ import styles from "./experience.module.css";
 type MembershipData = {
   products: { id: string; slug: string; name: string; status: string }[];
   benefits: { key: string; title: string; url: string; phone?: string; guide?: string }[];
+  /** The member's Rx site dashboard (/MMARX/dashboard, /AllStaff/dashboard). */
+  rxDashboard?: string;
   role: string;
   bundle: { status: string; cadence: string } | null;
   nextRenewalDate: number | null;
@@ -189,7 +191,7 @@ export function MemberHome() {
                     Your pharmacy card, medication checker and Rx billing
                     have their own page.
                   </p>
-                  <a href={RX_DASHBOARD_HREF} className={styles.textLink}>
+                  <a href={data.rxDashboard ?? RX_DASHBOARD_HREF} className={styles.textLink}>
                     Open my AssureVantage Rx account →
                   </a>
                 </div>

@@ -6,7 +6,7 @@ import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { BellRing, CheckCircle2, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { RX_COVERAGE_STARTS } from "@/lib/rx/site";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 const NotifyContext = createContext<(() => void) | null>(null);
@@ -22,6 +22,7 @@ type Status = { state: "idle" | "sending" } | { state: "done"; channel: "email" 
 export function NotifyProvider({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
+  const { site } = useRxSite();
   const join = useMutation(api.newsletter.joinRxWaitlist);
   const [contact, setContact] = useState("");
   const [status, setStatus] = useState<Status>({ state: "idle" });
@@ -76,7 +77,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
               <h2 id={`${inputId}-title`}>You&apos;re on the list.</h2>
               <p>
                 We&apos;ll {status.channel === "email" ? "email" : "text"} you as soon as enrollment opens. Coverage
-                begins {RX_COVERAGE_STARTS}.
+                begins {site.coverageStarts}.
               </p>
               <button type="button" className={styles.button} onClick={() => dialog.current?.close()}>
                 Done
@@ -89,7 +90,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
               </span>
               <h2 id={`${inputId}-title`}>Get notified when enrollment opens</h2>
               <p>
-                AssureVantage Rx coverage begins <strong>{RX_COVERAGE_STARTS}</strong>. Leave your email or mobile
+                AssureVantage Rx coverage begins <strong>{site.coverageStarts}</strong>. Leave your email or mobile
                 number and we&apos;ll tell you the moment you can enroll.
               </p>
               <label htmlFor={inputId} className={styles.notifyLabel}>

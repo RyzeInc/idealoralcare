@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/health-plans/types";
 import styles from "./rx.module.css";
 
 /**
- * AssureVantage Rx membership terms (/MMARX/terms) — the same terms members
+ * AssureVantage Rx membership terms (/MMARX/terms, /AllStaff/terms) — the same terms members
  * sign in the Rx membership agreement at checkout.
  */
 export function RxTerms() {

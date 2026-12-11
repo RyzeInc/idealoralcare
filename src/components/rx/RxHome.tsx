@@ -26,13 +26,13 @@ import { CONDITIONS, type ConditionKey } from "@/lib/rx/formulary";
 import { RX_FAQ, RX_STATS, RX_STEPS } from "@/lib/rx/content";
 import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { RX_INCLUSIONS } from "@/convex/lib/rxCatalog";
-import { rxHref } from "@/lib/rx/routes";
 import { formatPrice } from "@/lib/health-plans/types";
 import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
 import { HeroSearch } from "./HeroSearch";
 import { CountUp, Reveal } from "./Motion";
 import { ProgramCards } from "./ProgramCards";
 import { WhoToCall } from "./WhoToCall";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 const CONDITION_ICONS: Record<ConditionKey, typeof HeartPulse> = {
@@ -80,6 +80,7 @@ function MemberCardVisual() {
 
 export function RxHome() {
   const { monthly, monthlyCents } = useRxProduct();
+  const { site, href } = useRxSite();
   const compounded = GLP1_MEDICATIONS.filter((m) => m.solution === "compounded");
   const brand = GLP1_MEDICATIONS.filter((m) => m.solution === "brand");
 
@@ -95,7 +96,7 @@ export function RxHome() {
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <p className={styles.heroEyebrow}>
-              AssureVantage Rx · powered by RxValet
+              {site.partner ? `For ${site.partner.name} · ` : ""}AssureVantage Rx · powered by RxValet
             </p>
             <h1 className={styles.heroTitle}>
               {RX_FORMULARY_COUNT} prescriptions.
@@ -107,7 +108,7 @@ export function RxHome() {
             </p>
             <div className={styles.heroActions}>
               <EnrollButton />
-              <Link href={rxHref("medications")} className={styles.ghost}>
+              <Link href={href("medications")} className={styles.ghost}>
                 Browse the $0 list
               </Link>
             </div>
@@ -164,7 +165,7 @@ export function RxHome() {
               return (
                 <Reveal key={condition.key} delay={i * 40}>
                   <Link
-                    href={`${rxHref("medications")}?c=${condition.key}`}
+                    href={`${href("medications")}?c=${condition.key}`}
                     className={styles.condition}
                   >
                     <span className={styles.conditionIcon}>
@@ -176,7 +177,7 @@ export function RxHome() {
               );
             })}
             <Reveal delay={CONDITIONS.length * 40}>
-              <Link href={rxHref("medications")} className={`${styles.condition} ${styles.conditionAll}`}>
+              <Link href={href("medications")} className={`${styles.condition} ${styles.conditionAll}`}>
                 <span className={styles.conditionIcon}>
                   <ShieldPlus size={22} aria-hidden />
                 </span>
@@ -287,7 +288,7 @@ export function RxHome() {
                 <small>/mo · pills or pens</small>
               </div>
             </div>
-            <Link href={rxHref("glp-1")} className={styles.button}>
+            <Link href={href("glp-1")} className={styles.button}>
               Compare GLP-1 prices by dose
             </Link>
             <p className={styles.fine}>

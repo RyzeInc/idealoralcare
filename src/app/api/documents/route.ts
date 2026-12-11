@@ -145,6 +145,7 @@ export async function GET(req: NextRequest) {
         memberProfile?.planName ??
         (isBfl ? "Balance for Life" : isRx ? "AssureVantage Rx" : "Essentials Plan"),
       program,
+      rxSite: memberProfile?.rxSite,
       coverageType: essentialsCoverageLabel(memberProfile?.productSlug),
       effectiveDate:
         memberProfile?.effectiveDate ??

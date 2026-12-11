@@ -57,8 +57,9 @@ export const RESERVED_PATHS = new Set([
   "success",
   "essentials",
   "oralcare",
-  // AssureVantage Rx site (assurevantage.com/MMARX); compared lower-case
+  // AssureVantage Rx sites (assurevantage.com/MMARX, /AllStaff; convex/lib/rxSites.ts); compared lower-case
   "mmarx",
+  "allstaff",
 ]);
 
 export function isReservedPath(segment: string): boolean {

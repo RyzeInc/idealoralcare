@@ -458,13 +458,13 @@ export default defineSchema({
     status: v.union(v.literal("active"), v.literal("unsubscribed")),
   }).index("by_email", ["email"]),
 
-  // "Get notified when enrollment opens" sign-ups from assurevantage.com/MMARX,
+  // "Get notified when enrollment opens" sign-ups from the AssureVantage Rx sites,
   // collected while the AssureVantage Rx product is not yet switched on.
   rxWaitlist: defineTable({
     /** Lower-cased email, or the 10-digit US phone number. */
     contact: v.string(),
     channel: v.union(v.literal("email"), v.literal("phone")),
-    /** Page the visitor signed up from, e.g. "/MMARX/medications". */
+    /** Page the visitor signed up from, e.g. "/MMARX/medications" or "/AllStaff". */
     source: v.optional(v.string()),
     createdAt: v.number(),
     notifiedAt: v.optional(v.number()),

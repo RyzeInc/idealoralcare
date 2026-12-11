@@ -15,6 +15,7 @@ import { RECURO_VIRTUAL_CARE } from "./virtualCareVendor";
 import { getAssureBaseUrl, getBaseUrl } from "./env";
 import { BFL_BRAND } from "./bflBrand";
 import { RX_BRAND, RX_FORMULARY_COUNT } from "./rxBrand";
+import { DEFAULT_RX_SITE, RX_SITES, rxSiteByKey } from "./rxSites";
 import {
   ESSENTIALS_BFL_GROUP_NUMBER,
   ESSENTIALS_RX_BIN,
@@ -619,11 +620,14 @@ export interface RxFulfillmentEmailData {
   effectiveDate: string;
   memberServicesPhone: string;
   portalUrl: string;
+  /** The Rx site the member enrolled on ("mmarx", "allstaff"); links point there. Defaults to /MMARX. */
+  rxSite?: string;
 }
 
 /** AssureVantage Rx, powered by RxValet — the pharmacy piece of Essentials on its own. */
 function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
   const base = data.portalUrl.replace(/\/$/, "");
+  const site = `${base}${(rxSiteByKey(data.rxSite) ?? RX_SITES[DEFAULT_RX_SITE]).path}`;
   const logoUrl = `${base}${RX_BRAND.logo}`;
   const row = (label: string, value: string, last = false) => `
             <tr${last ? "" : ' style="border-bottom: 1px solid #eef2f7;"'}>
@@ -662,14 +666,14 @@ function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
           <h3 style="margin: 0 0 10px; font-size: 15px; color: ${RX_BRAND.greenDeep};">Getting started</h3>
           <ol style="margin: 0; padding: 0 0 0 20px; font-size: 13px; line-height: 2.0; color: #334155;">
             <li>Present your member card at any of <strong>70,000+</strong> participating pharmacies. One card covers everyone in your household.</li>
-            <li>Check whether your medications are on the <a href="${escapeHtml(base)}/MMARX/medications" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">$0 medication list</a> &mdash; many members share it with their doctor.</li>
+            <li>Check whether your medications are on the <a href="${escapeHtml(site)}/medications" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">$0 medication list</a> &mdash; many members share it with their doctor.</li>
             <li>After your first retail fill, routine medications move to low-cost mail order. RxValet will contact you to transfer them.</li>
             <li>Taking something that costs more than $200? Call RxValet Customer Care at <strong>${RX_BRAND.carePhone}</strong> about Prescription Assistance.</li>
           </ol>
         </div>
 
         <div style="text-align: center; margin: 0 0 20px;">
-          <a href="${escapeHtml(base)}/MMARX/sign-in" style="display: inline-block; background: ${RX_BRAND.blueDeep}; color: #ffffff; padding: 12px 24px; border-radius: 999px; font-weight: bold; font-size: 14px; text-decoration: none;">Open my member account</a>
+          <a href="${escapeHtml(site)}/sign-in" style="display: inline-block; background: ${RX_BRAND.blueDeep}; color: #ffffff; padding: 12px 24px; border-radius: 999px; font-weight: bold; font-size: 14px; text-decoration: none;">Open my member account</a>
           <p style="margin: 8px 0 0; font-size: 12px; color: #64748b;">Your card, medication checker and billing, any time. Sign in with this email address.</p>
         </div>
 
@@ -678,7 +682,7 @@ function rxFulfillmentHtml(data: RxFulfillmentEmailData): string {
           <ul style="margin: 0; padding: 0 0 0 20px; font-size: 13px; line-height: 1.9; color: #334155;">
             <li>Thousands of other medications from $14.95 for a 90-day mail-order supply</li>
             <li>Insulin pricing, diabetic supplies and international pharmacy sourcing</li>
-            <li>Member pricing on GLP-1 weight management medications, shipping included (<a href="${escapeHtml(base)}/MMARX/glp-1" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">see prices</a>)</li>
+            <li>Member pricing on GLP-1 weight management medications, shipping included (<a href="${escapeHtml(site)}/glp-1" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">see prices</a>)</li>
           </ul>
         </div>
 

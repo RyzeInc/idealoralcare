@@ -6,6 +6,7 @@ import { PROVIDER_GROUP_CODE } from "../lib/constants";
 import { isMembershipProgramSlug } from "../lib/productSlugs";
 import { ensureBalanceForLifeProduct } from "../lib/bflCatalog";
 import { ensureRxProduct } from "../lib/rxCatalog";
+import { rxSiteByKey } from "../lib/rxSites";
 
 async function ensureDtcHierarchy(ctx: MutationCtx, siteId: Id<"sites">) {
   const accounts = await ctx.db.query("accounts").withIndex("by_site", q => q.eq("siteId", siteId)).collect();
@@ -104,5 +105,48 @@ export const configureRxProgram = internalMutation({
       await ctx.db.patch(site._id, { allowedPlanIds: [...site.allowedPlanIds, rxId], updatedAt: Date.now() });
     }
     return { siteId: site._id, productId: rxId };
+  },
+});
+
+/**
+ * Deployment-console setup for a client's AssureVantage Rx site (e.g.
+ * assurevantage.com/AllStaff; convex/lib/rxSites.ts). Creates the client's
+ * employer account and member group under AssureVantage so its Rx enrollments
+ * can be found and exported on their own; until this runs they join
+ * AssureVantage's direct-enrollment group. Members pay for themselves
+ * ("direct" billing). Idempotent: existing records are returned unchanged, and
+ * no other site, group, member or price is touched.
+ *
+ *   npx convex run admin/launchSites:configureRxSiteGroup '{"site":"allstaff"}'
+ */
+export const configureRxSiteGroup = internalMutation({
+  args: { site: v.string() },
+  handler: async (ctx, args) => {
+    const rxSite = rxSiteByKey(args.site);
+    const config = rxSite?.group;
+    if (!rxSite || !config) throw new Error(`"${args.site}" is not an Rx site with its own group`);
+    const site = await ctx.db.query("sites").withIndex("by_slug", q => q.eq("slug", ASSUREVANTAGE_PRESET.slug)).unique();
+    if (!site) throw new Error("Configure AssureVantage before adding a client Rx site");
+
+    const existing = await ctx.db.query("groups").withIndex("by_group_code", q => q.eq("groupCode", config.code)).collect();
+    if (existing.some(group => group.siteId !== site._id)) throw new Error(`Group code ${config.code} is already used outside AssureVantage; review it before setup`);
+    if (existing.length) {
+      const group = existing[0];
+      return { siteId: site._id, accountId: group.accountId, groupId: group._id, groupCode: config.code, status: group.status, created: false };
+    }
+
+    const now = Date.now();
+    const accounts = await ctx.db.query("accounts").withIndex("by_site", q => q.eq("siteId", site._id)).collect();
+    const accountId = accounts.find(account => account.slug === rxSite.key)?._id ?? await ctx.db.insert("accounts", {
+      siteId: site._id, slug: rxSite.key, name: config.accountName, accountType: "employer", billingModel: "direct",
+      contacts: [{ name: "AssureVantage Member Services", email: "info@assurevantage.com", role: "primary" }],
+      status: "active", createdAt: now, updatedAt: now, activatedAt: now,
+    });
+    const groupId = await ctx.db.insert("groups", {
+      siteId: site._id, accountId, slug: rxSite.key, name: config.name,
+      description: `AssureVantage Rx members enrolled at assurevantage.com${rxSite.path}`,
+      groupCode: config.code, status: "active", createdAt: now, updatedAt: now,
+    });
+    return { siteId: site._id, accountId, groupId, groupCode: config.code, status: "active" as const, created: true };
   },
 });

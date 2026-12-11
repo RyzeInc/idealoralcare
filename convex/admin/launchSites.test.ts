@@ -144,3 +144,46 @@ describe("AssureVantage launch setup", () => {
     await expect(t.mutation(internal.admin.launchSites.configureAssureVantage, { activate: true })).rejects.toThrow(/suspended/);
   });
 });
+
+describe("client Rx site groups", () => {
+  test("AllStaff gets its own account and group; its orders join it, every other order keeps the default group", async () => {
+    const { t, ids } = await setup();
+    const created = await t.mutation(internal.admin.launchSites.configureAssureVantage, { activate: true });
+    const fallback = { siteId: created.siteId, accountId: created.accountId, groupId: created.groupId };
+    // Before setup an AllStaff order still enrolls, in the direct-enrollment group.
+    expect(await t.query(api.enrollment.sessions.getDTCHierarchy, { siteSlug: "assurevantage", groupCode: "ALLSTAFFRX" })).toEqual(fallback);
+
+    const legacyBefore = await t.run(ctx => ctx.db.get(ids.group));
+    const group = await t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "allstaff" });
+    expect(group).toMatchObject({ siteId: created.siteId, groupCode: "ALLSTAFFRX", status: "active", created: true });
+    expect(await t.run(ctx => ctx.db.get(group.accountId))).toMatchObject({ name: "AllStaff Payroll", accountType: "employer", billingModel: "direct", status: "active" });
+    expect(await t.run(ctx => ctx.db.get(group.groupId))).toMatchObject({ name: "AllStaff Rx", slug: "allstaff", groupCode: "ALLSTAFFRX" });
+
+    expect(await t.query(api.enrollment.sessions.getDTCHierarchy, { siteSlug: "assurevantage", groupCode: "ALLSTAFFRX" }))
+      .toEqual({ siteId: created.siteId, accountId: group.accountId, groupId: group.groupId });
+    expect(await t.query(api.enrollment.sessions.getDTCHierarchy, { siteSlug: "assurevantage" })).toEqual(fallback);
+    // A group code from another site never redirects an order.
+    expect(await t.query(api.enrollment.sessions.getDTCHierarchy, { siteSlug: "assurevantage", groupCode: "IDEALDO" })).toEqual(fallback);
+    expect(await t.run(ctx => ctx.db.get(ids.group))).toEqual(legacyBefore);
+
+    // Idempotent, and a repeated AssureVantage setup keeps its own default group.
+    const again = await t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "allstaff" });
+    expect(again).toMatchObject({ groupId: group.groupId, accountId: group.accountId, created: false });
+    expect(await t.mutation(internal.admin.launchSites.configureAssureVantage, {})).toMatchObject({ groupId: created.groupId, accountId: created.accountId });
+    expect((await t.run(ctx => ctx.db.query("groups").collect())).filter(g => g.groupCode === "ALLSTAFFRX")).toHaveLength(1);
+
+    // A suspended client group sends orders back to the default group rather than failing them.
+    await t.run(ctx => ctx.db.patch(group.groupId, { status: "suspended" }));
+    expect(await t.query(api.enrollment.sessions.getDTCHierarchy, { siteSlug: "assurevantage", groupCode: "ALLSTAFFRX" })).toEqual(fallback);
+  });
+
+  test("refuses unknown sites, sites without a group, and a group code taken elsewhere", async () => {
+    const { t, ids } = await setup();
+    await expect(t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "allstaff" })).rejects.toThrow("Configure AssureVantage");
+    await t.mutation(internal.admin.launchSites.configureAssureVantage, { activate: true });
+    await expect(t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "nope" })).rejects.toThrow("not an Rx site");
+    await expect(t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "mmarx" })).rejects.toThrow("not an Rx site");
+    await t.run(ctx => ctx.db.patch(ids.group, { groupCode: "ALLSTAFFRX" }));
+    await expect(t.mutation(internal.admin.launchSites.configureRxSiteGroup, { site: "allstaff" })).rejects.toThrow("already used outside AssureVantage");
+  });
+});

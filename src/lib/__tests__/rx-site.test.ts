@@ -17,6 +17,10 @@ import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { canonicalRxPath, isRxMemberPath, isRxSitePath, rxAuthReturn, rxHref } from "@/lib/rx/routes";
 import { rxDashboardView, type RxMembership } from "@/lib/rx/dashboard";
 import { MMARX_REP_CODE } from "@/lib/rx/site";
+import { RX_SITES, RX_SITE_KEYS, rxSiteByKey, rxSiteForGroupCode, rxSiteForPath } from "@/convex/lib/rxSites";
+import { rxMetadata } from "@/lib/rx/metadata";
+import { RX_PROGRAM, rxSiteUrl } from "@/lib/essentials-packet-pdf";
+import { existsSync } from "node:fs";
 import { marketingRedirectOrigin } from "@/lib/site-domains";
 import { checkoutReturnUrls } from "@/lib/checkout-urls";
 import { RESERVED_PATHS } from "@/lib/rep-routing/reserved";
@@ -148,6 +152,84 @@ describe("Rx routing", () => {
   });
 });
 
+describe("client Rx sites", () => {
+  test("AllStaff has its own address, in its own letter case", () => {
+    expect(rxHref("home", undefined, "allstaff")).toBe("/AllStaff");
+    expect(rxHref("checkout", undefined, "allstaff")).toBe("/AllStaff/checkout");
+    expect(rxHref("home", "faq", "allstaff")).toBe("/AllStaff#faq");
+    expect(canonicalRxPath("/allstaff")).toBe("/AllStaff");
+    expect(canonicalRxPath("/ALLSTAFF/medications")).toBe("/AllStaff/medications");
+    expect(canonicalRxPath("/AllStaff/checkout")).toBeNull();
+    expect(isRxSitePath("/AllStaff")).toBe(true);
+    expect(isRxSitePath("/allstaffing")).toBe(false);
+    expect(rxSiteForPath("/AllStaff?ref=1")?.key).toBe("allstaff");
+    expect(rxSiteForPath("/MMARX#faq")?.key).toBe("mmarx");
+  });
+
+  test("every site has a route folder, a reserved rep slug and a known key", () => {
+    for (const key of RX_SITE_KEYS) {
+      const site = RX_SITES[key];
+      expect(rxSiteByKey(key)).toBe(site);
+      for (const page of ["page.tsx", "checkout/page.tsx", "success/page.tsx", "sign-in/page.tsx", "dashboard/page.tsx", "not-found.tsx"]) {
+        expect(existsSync(join("src/app", site.path.slice(1), page)), `${site.path}/${page}`).toBe(true);
+      }
+      expect(RESERVED_PATHS.has(key), key).toBe(true);
+      expect(SLUG_RESERVED.has(key), key).toBe(true);
+      expect(site.path.slice(1).toLowerCase()).toBe(key);
+    }
+    expect(rxSiteByKey("constructor")).toBeNull();
+    expect(rxSiteByKey("../MMARX")).toBeNull();
+  });
+
+  test("AllStaff carries its logo and its own member group code, never a provider code", () => {
+    const { partner, group } = RX_SITES.allstaff;
+    expect(partner && existsSync(join("public", partner.logo))).toBe(true);
+    expect(group?.code).toBe("ALLSTAFFRX");
+    expect(group?.code).not.toBe("IDEALDO");
+    expect(rxSiteForGroupCode("ALLSTAFFRX").key).toBe("allstaff");
+    expect(rxSiteForGroupCode("IDEALDO").key).toBe("mmarx");
+    expect(rxSiteForGroupCode(undefined).key).toBe("mmarx");
+  });
+
+  test("an AllStaff payment returns to /AllStaff", () => {
+    const rx = checkoutReturnUrls("https://www.assurevantage.com/api/stripe/checkout", "https://x.test", "assurevantage", false, true, "allstaff");
+    expect(rx.success).toBe("https://www.assurevantage.com/AllStaff/success?session_id={CHECKOUT_SESSION_ID}");
+    expect(rx.cancel).toBe("https://www.assurevantage.com/AllStaff/checkout");
+  });
+
+  test("AllStaff never renders on getidealoh.com", () => {
+    expect(marketingRedirectOrigin("www.getidealoh.com", "/AllStaff")).toBe("https://www.assurevantage.com");
+    expect(marketingRedirectOrigin("getidealoh.com", "/allstaff/checkout")).toBe("https://www.assurevantage.com");
+    expect(marketingRedirectOrigin("www.assurevantage.com", "/AllStaff")).toBeNull();
+  });
+
+  test("sign-in returns only inside the site it was started on", () => {
+    expect(rxAuthReturn(null, "allstaff")).toBe("/AllStaff/dashboard");
+    expect(rxAuthReturn("/AllStaff/medications", "allstaff")).toBe("/AllStaff/medications");
+    expect(rxAuthReturn("/MMARX/dashboard", "allstaff")).toBe("/AllStaff/dashboard");
+    expect(rxAuthReturn("/AllStaff/dashboard", "mmarx")).toBe("/MMARX/dashboard");
+    expect(rxAuthReturn("/AllStaff/sign-in", "allstaff")).toBe("/AllStaff/dashboard");
+    expect(isRxMemberPath("/AllStaff/dashboard")).toBe(true);
+    expect(isRxMemberPath("/AllStaff/checkout")).toBe(false);
+  });
+
+  test("pages name the client and are canonical at its address; MMARX is unchanged", () => {
+    const allstaff = rxMetadata("home", "allstaff");
+    expect(String((allstaff.title as { absolute: string }).absolute)).toMatch(/^AssureVantage Rx for AllStaff — /);
+    expect(allstaff.alternates?.canonical).toBe("https://www.assurevantage.com/AllStaff");
+    const mmarx = rxMetadata("medications");
+    expect((mmarx.title as { absolute: string }).absolute).toBe("$0 Medication List — AssureVantage Rx");
+    expect(mmarx.alternates?.canonical).toBe("https://www.assurevantage.com/MMARX/medications");
+  });
+
+  test("packets and cards print the member's own site", () => {
+    expect(rxSiteUrl({ rxSite: "allstaff" }, "medications")).toBe("www.assurevantage.com/AllStaff/medications");
+    expect(rxSiteUrl({}, "glp-1")).toBe("www.assurevantage.com/MMARX/glp-1");
+    expect(rxSiteUrl({ rxSite: "unknown" })).toBe("www.assurevantage.com/MMARX");
+    expect(RX_PROGRAM.name).toBe("AssureVantage Rx");
+  });
+});
+
 describe("shared cart", () => {
   const product = (slug: string, id = slug) => ({ productId: id, addedAt: 0, product: { _id: id, slug, category: "pharmacy" } as unknown as CatalogProduct });
   const cart = (...slugs: string[]): CartState => ({ items: slugs.map((s) => product(s)), cadence: "annual", paymentMethod: "card", compareItems: [] });
@@ -169,7 +251,13 @@ describe("Rx site copy", () => {
     readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? files(join(dir, d.name)) : /\.(tsx?|json)$/.test(d.name) && d.name !== "formulary.json" ? [join(dir, d.name)] : [],
     );
-  const sources = [...files("src/components/rx"), ...files("src/lib/rx"), ...files("src/app/MMARX"), "convex/lib/rxCatalog.ts"];
+  const sources = [
+    ...files("src/components/rx"),
+    ...files("src/lib/rx"),
+    ...RX_SITE_KEYS.flatMap((key) => files(join("src/app", RX_SITES[key].path.slice(1)))),
+    "convex/lib/rxCatalog.ts",
+    "convex/lib/rxSites.ts",
+  ];
 
   test("never claims more medications than the list holds, and carries no Ideal Health contact", () => {
     for (const file of sources) {

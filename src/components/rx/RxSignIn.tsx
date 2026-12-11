@@ -17,8 +17,9 @@ import {
   UserRoundSearch,
 } from "lucide-react";
 import { RX_BRAND } from "@/convex/lib/rxBrand";
-import { rxAuthReturn, rxHref } from "@/lib/rx/routes";
+import { rxAuthReturn } from "@/lib/rx/routes";
 import { EnrollButton } from "./EnrollButton";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 type CodeStrategy = "email_code" | "phone_code" | "totp" | "backup_code";
@@ -99,7 +100,7 @@ function Field({
 }
 
 /**
- * /MMARX/sign-in — the AssureVantage Rx member sign-in, one question at a
+ * /MMARX/sign-in, /AllStaff/sign-in — the AssureVantage Rx member sign-in, one question at a
  * time: email first, then whichever check the account needs (password, an
  * emailed code, or a second factor), then the Rx dashboard. "Forgot password"
  * and first-time password setup stay inside the wizard.
@@ -107,7 +108,8 @@ function Field({
 export function RxSignIn() {
   const router = useRouter();
   const params = useSearchParams();
-  const redirectTo = rxAuthReturn(params.get("redirect_url"));
+  const { site, href } = useRxSite();
+  const redirectTo = rxAuthReturn(params.get("redirect_url"), site.key);
   const { isLoaded, signIn, setActive } = useSignIn();
   const { isSignedIn } = useAuth();
   const ids = useId();
@@ -278,7 +280,7 @@ export function RxSignIn() {
     run(async () => {
       await signIn!.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: rxHref("sso-callback"),
+        redirectUrl: href("sso-callback"),
         redirectUrlComplete: redirectTo,
       });
     }, "Google sign-in didn't start. Please try again.");
@@ -566,7 +568,7 @@ export function RxSignIn() {
           </p>
           <p className={styles.authHelp}>
             Not a member yet?{" "}
-            <Link href={rxHref("home", "pricing")}>See what&apos;s included</Link>
+            <Link href={href("home", "pricing")}>See what&apos;s included</Link>
           </p>
         </aside>
       </div>

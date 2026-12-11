@@ -3,8 +3,8 @@ import { CheckCircle2, Clock, Info, Mail, Pill, Store, Truck } from "lucide-reac
 import type { CheckoutConfirmation } from "@/lib/checkout-confirmation";
 import { RX_BRAND } from "@/convex/lib/rxBrand";
 import { RX_MEMBER_SERVICES } from "@/lib/rx/content";
+import { DEFAULT_RX_SITE, type RxSiteKey } from "@/convex/lib/rxSites";
 import { rxHref } from "@/lib/rx/routes";
-import { RX_DASHBOARD_HREF } from "@/lib/rx/site";
 import styles from "./rx.module.css";
 
 const COPY: Record<CheckoutConfirmation, { icon: typeof Info; title: string; lead: string }> = {
@@ -25,8 +25,14 @@ const COPY: Record<CheckoutConfirmation, { icon: typeof Info; title: string; lea
   },
 };
 
-/** /MMARX/success — Stripe returns here after an AssureVantage Rx checkout. */
-export function RxSuccess({ state }: { state: CheckoutConfirmation }) {
+/** /MMARX/success, /AllStaff/success — Stripe returns here after an AssureVantage Rx checkout. */
+export function RxSuccess({
+  state,
+  site = DEFAULT_RX_SITE,
+}: {
+  state: CheckoutConfirmation;
+  site?: RxSiteKey;
+}) {
   const { icon: Icon, title, lead } = COPY[state];
   return (
     <>
@@ -38,7 +44,7 @@ export function RxSuccess({ state }: { state: CheckoutConfirmation }) {
           <h1 className={styles.pageTitle}>{title}</h1>
           <p className={styles.heroLead}>{lead}</p>
           {state !== "unverified" && (
-            <Link href={RX_DASHBOARD_HREF} className={styles.enroll}>
+            <Link href={rxHref("dashboard", undefined, site)} className={styles.enroll}>
               Go to my account
             </Link>
           )}
@@ -73,7 +79,7 @@ export function RxSuccess({ state }: { state: CheckoutConfirmation }) {
               <Pill size={22} aria-hidden />
               <div>
                 <strong>Share your $0 list with your doctor.</strong>{" "}
-                <Link href={rxHref("medications")}>Search and print the medication list</Link> so prescriptions are
+                <Link href={rxHref("medications", undefined, site)}>Search and print the medication list</Link> so prescriptions are
                 written with savings in mind.
               </div>
             </li>

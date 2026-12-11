@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useDeferredValue, useId, useMemo, useState } from "react";
 import { CheckCircle2, Search } from "lucide-react";
 import { lookupMedication } from "@/lib/rx/formulary";
-import { rxHref } from "@/lib/rx/routes";
+import { useRxSite } from "./useRxSite";
 import { BrandNote, NoListingFound } from "./SearchFeedback";
 import styles from "./rx.module.css";
 
@@ -17,13 +17,14 @@ const EXAMPLES = ["Lipitor", "Lisinopril", "Metformin", "Amoxicillin", "Zoloft"]
  */
 export function HeroSearch({ inline = false }: { inline?: boolean }) {
   const [query, setQuery] = useState("");
+  const { href } = useRxSite();
   const deferred = useDeferredValue(query);
   const inputId = useId();
   const searching = deferred.trim().length >= 2;
   const lookup = useMemo(() => (searching ? lookupMedication(deferred) : null), [deferred, searching]);
   const results = lookup?.results ?? [];
   const searchFor = lookup?.brand ? lookup.brand.generic : deferred.trim();
-  const allHref = `${rxHref("medications")}?q=${encodeURIComponent(searchFor)}`;
+  const allHref = `${href("medications")}?q=${encodeURIComponent(searchFor)}`;
 
   return (
     <div className={styles.heroSearch} data-inline={inline || undefined}>

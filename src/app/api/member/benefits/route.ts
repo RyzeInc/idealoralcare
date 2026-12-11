@@ -5,6 +5,8 @@ import { api } from "@/convex/_generated/api";
 import { convexServiceSecret } from "@/lib/convex-service";
 import { isEssentialsSlug, isBflSlug, isRxSlug } from "@/convex/lib/productSlugs";
 import { ESSENTIALS_VENDOR_CODES } from "@/lib/essentials-packet-pdf";
+import { rxSiteByKey } from "@/convex/lib/rxSites";
+import { rxHref } from "@/lib/rx/routes";
 export async function GET() {
   const { userId, getToken } = await auth();
   if (!userId)
@@ -45,6 +47,8 @@ export async function GET() {
       oral = slugs.some(
         (s) => s.startsWith("oralcare-") || s.startsWith("oral-health-"),
       );
+    // The Rx site the member's group belongs to (/MMARX, /AllStaff).
+    const rxSite = rxSiteByKey(profile?.rxSite)?.key;
     const benefits = [
       ...(essentials
         ? [
@@ -75,13 +79,13 @@ export async function GET() {
               title: "AssureVantage Rx (RxValet)",
               url: `https://${ESSENTIALS_VENDOR_CODES.rxValet.url.replace(/^https?:\/\//, "")}`,
               phone: ESSENTIALS_VENDOR_CODES.rxValet.phone,
-              guide: "/MMARX#programs",
+              guide: rxHref("home", "programs", rxSite),
             },
             {
               key: "rx-medications",
               title: "$0 medication list",
-              url: "/MMARX/medications",
-              guide: "/MMARX#how-it-works",
+              url: rxHref("medications", undefined, rxSite),
+              guide: rxHref("home", "how-it-works", rxSite),
             },
           ]
         : []),
@@ -127,8 +131,10 @@ export async function GET() {
             }
           : null,
         // How this member gets RxValet: the AssureVantage Rx membership, the
-        // pharmacy piece of Essentials, or not at all. /MMARX/dashboard reads it.
+        // pharmacy piece of Essentials, or not at all. The Rx dashboards read it.
         rxAccess: hasRx ? "rx" : essentials ? "essentials" : null,
+        // The member's own Rx dashboard, for the AssureVantage portal's link.
+        rxDashboard: rxHref("dashboard", undefined, rxSite),
         nextRenewalDate: dashboard.nextRenewalDate,
         upcomingChargeAmount: dashboard.upcomingChargeAmount,
         profile: profile

@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { BadgeCheck, Boxes, Check, Pill, Scale, Syringe, Truck, type LucideIcon } from "lucide-react";
 import { RX_PROGRAMS, type RxProgramKey } from "@/lib/rx/content";
-import { rxHref } from "@/lib/rx/routes";
+import type { RxPage } from "@/lib/rx/routes";
 import { Reveal } from "./Motion";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 const ICONS: Record<RxProgramKey, LucideIcon> = {
@@ -14,13 +17,14 @@ const ICONS: Record<RxProgramKey, LucideIcon> = {
   sourcing: Boxes,
 };
 
-const LINKS: Partial<Record<RxProgramKey, { href: string; label: string }>> = {
-  formulary: { href: rxHref("medications"), label: "Search the $0 medication list →" },
-  glp1: { href: rxHref("glp-1"), label: "See GLP-1 prices by dose →" },
+const LINKS: Partial<Record<RxProgramKey, { page: RxPage; label: string }>> = {
+  formulary: { page: "medications", label: "Search the $0 medication list →" },
+  glp1: { page: "glp-1", label: "See GLP-1 prices by dose →" },
 };
 
 /** RxValet's six "Complete Pharmacy Solution" programs, every detail on show. */
 export function ProgramCards() {
+  const { href } = useRxSite();
   return (
     <ul className={styles.programCards}>
       {RX_PROGRAMS.map((program, i) => {
@@ -43,7 +47,7 @@ export function ProgramCards() {
               ))}
             </ul>
             {link && (
-              <Link href={link.href} className={styles.textLink}>
+              <Link href={href(link.page)} className={styles.textLink}>
                 {link.label}
               </Link>
             )}

@@ -30,11 +30,11 @@ import { FORMULARY } from "@/lib/rx/formulary";
 import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { rxDashboardView, type RxMembership } from "@/lib/rx/dashboard";
 import { readMyList } from "@/lib/rx/myList";
-import { rxHref } from "@/lib/rx/routes";
-import { RX_SIGN_IN_HREF } from "@/lib/rx/site";
+import { rxSignInHref } from "@/lib/rx/site";
 import { EnrollButton } from "./EnrollButton";
 import { HeroSearch } from "./HeroSearch";
 import { WhoToCall } from "./WhoToCall";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 /** The AssureVantage portal for members who also hold other memberships. */
@@ -147,6 +147,7 @@ function Documents({ productId }: { productId?: string }) {
 function SavedMedications() {
   // The saved list lives in this browser; read it after hydration.
   const ids = useSyncExternalStore(subscribe, readMyListKey, () => "");
+  const { href } = useRxSite();
   const saved = ids ? ids.split(",").map(Number) : [];
   return (
     <article className={styles.dashCard}>
@@ -164,7 +165,7 @@ function SavedMedications() {
             ))}
           </ul>
           {saved.length > 6 && <p className={styles.authHint}>and {saved.length - 6} more</p>}
-          <Link href={`${rxHref("medications")}#my-list`} className={styles.textLink}>
+          <Link href={href("medications", "my-list")} className={styles.textLink}>
             Open, print or share my list →
           </Link>
         </>
@@ -173,7 +174,7 @@ function SavedMedications() {
           <p className={styles.dashMuted}>
             Save the medications your household takes and print the list for your doctor or pharmacist.
           </p>
-          <Link href={rxHref("medications")} className={styles.textLink}>
+          <Link href={href("medications")} className={styles.textLink}>
             Browse the $0 list →
           </Link>
         </>
@@ -188,6 +189,7 @@ function readMyListKey() {
 }
 
 function Billing({ data, rxProductName }: { data: RxMembership; rxProductName: string }) {
+  const { site } = useRxSite();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function openBilling() {
@@ -197,7 +199,7 @@ function Billing({ data, rxProductName }: { data: RxMembership; rxProductName: s
       const res = await fetch("/api/stripe/billing-portal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ returnTo: "rx" }),
+        body: JSON.stringify({ returnTo: "rx", rxSite: site.key }),
       });
       const result = await res.json();
       if (!res.ok || !result.url) throw new Error(result.error || "We couldn't open billing.");
@@ -294,21 +296,22 @@ const GETTING_STARTED = [
     icon: Scale,
     title: "Ask about GLP-1 and high-cost medications",
     body: `GLP-1 member prices start at ${"$" + lowestPrice(GLP1_MEDICATIONS)}/mo plus your membership. Medications over $200 may qualify for Prescription Assistance.`,
-    href: rxHref("glp-1"),
+    page: "glp-1" as const,
   },
 ];
 
-/** /MMARX/dashboard: the Rx member's home, shaped by what else is on the account. */
+/** /MMARX/dashboard, /AllStaff/dashboard: the Rx member's home, shaped by what else is on the account. */
 export function RxDashboard() {
   const { user } = useUser();
   const clerk = useClerk();
   const membership = useMembership();
+  const { site } = useRxSite();
   return (
     <RxDashboardBody
       {...membership}
       firstName={user?.firstName ?? null}
       email={user?.primaryEmailAddress?.emailAddress ?? null}
-      onSignOut={() => void clerk.signOut({ redirectUrl: RX_SIGN_IN_HREF })}
+      onSignOut={() => void clerk.signOut({ redirectUrl: rxSignInHref(site.key) })}
     />
   );
 }
@@ -331,6 +334,7 @@ export function RxDashboardBody({
   email: string | null;
   onSignOut: () => void;
 }) {
+  const { href: siteHref } = useRxSite();
   const view = useMemo(() => (data ? rxDashboardView(data) : null), [data]);
   const checkedAt = useSyncExternalStore(subscribe, today, () => 0);
   const effective = data?.profile?.effectiveDate ? new Date(data.profile.effectiveDate).getTime() : NaN;
@@ -452,22 +456,22 @@ export function RxDashboardBody({
 
               <h2 className={styles.dashHeading}>Getting the most from your membership</h2>
               <ol className={styles.dashSteps}>
-                {GETTING_STARTED.map(({ icon: Icon, title, body, href }) => (
+                {GETTING_STARTED.map(({ icon: Icon, title, body, href, page }) => (
                   <li key={title}>
                     <Icon size={22} aria-hidden />
                     <div>
                       <strong>{title}</strong>
                       <p>{body}</p>
-                      {href &&
-                        (href.startsWith("http") ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>
-                            Go to myrxvalet.com ↗
-                          </a>
-                        ) : (
-                          <Link href={href} className={styles.textLink}>
-                            See GLP-1 prices →
-                          </Link>
-                        ))}
+                      {href && (
+                        <a href={href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>
+                          Go to myrxvalet.com ↗
+                        </a>
+                      )}
+                      {page && (
+                        <Link href={siteHref(page)} className={styles.textLink}>
+                          See GLP-1 prices →
+                        </Link>
+                      )}
                     </div>
                   </li>
                 ))}

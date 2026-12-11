@@ -259,6 +259,8 @@ export const sendEssentialsPacketEmail = action({
     brand: v.optional(v.object(brandArg)),
     /** "bfl" for standalone Balance for Life, "rx" for AssureVantage Rx; defaults to the full Essentials packet. */
     program: v.optional(v.union(v.literal("essentials"), v.literal("bfl"), v.literal("rx"))),
+    /** AssureVantage Rx site the member enrolled on ("mmarx", "allstaff"); links point there. */
+    rxSite: v.optional(v.string()),
   },
   handler: async (ctx: any, args: any) => {
     // Sends mail from our domain: our servers (webhooks, scheduled sends) or staff only.
@@ -270,6 +272,7 @@ export const sendEssentialsPacketEmail = action({
     // ── Step 1: generate the PDFs ─────────────────────────────────────────────
     const pdfPayload = {
       program: args.program,
+      rxSite: args.rxSite,
       memberName: args.memberName,
       memberFirstName: args.memberFirstName,
       memberEmail: args.memberEmail,
@@ -318,6 +321,7 @@ export const sendEssentialsPacketEmail = action({
           memberServicesPhone: "844-433-2502",
           // AssureVantage Rx members are never sent to getidealoh.com, the default base URL.
           portalUrl: args.appUrl ?? getAssureBaseUrl(),
+          rxSite: args.rxSite,
         })
       : isBfl
       ? EMAIL_TEMPLATES["bfl-fulfillment-packet"].render({

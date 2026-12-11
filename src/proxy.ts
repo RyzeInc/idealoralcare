@@ -20,7 +20,8 @@ import {
   marketingRedirectOrigin,
 } from "@/lib/site-domains";
 import { canonicalRxPath, isRxMemberPath } from "@/lib/rx/routes";
-import { RX_SIGN_IN_HREF } from "@/lib/rx/site";
+import { rxSignInHref } from "@/lib/rx/site";
+import { rxSiteForPath } from "@/convex/lib/rxSites";
 
 /**
  * ROUTE PROTECTION PROXY (Clerk Middleware)
@@ -196,10 +197,11 @@ const authenticateRequest = clerkMiddleware(
       const authState = await auth();
       const { userId } = authState;
       if (!userId) {
-        // The Rx site signs its members in on its own wizard, never the
+        // Each Rx site signs its members in on its own wizard, never the
         // AssureVantage portal's page (/MMARX/dashboard matches /:siteSlug/dashboard).
-        if (isRxMemberPath(request.nextUrl.pathname)) {
-          const signIn = new URL(RX_SIGN_IN_HREF, request.url);
+        const rxSite = rxSiteForPath(request.nextUrl.pathname);
+        if (rxSite && isRxMemberPath(request.nextUrl.pathname)) {
+          const signIn = new URL(rxSignInHref(rxSite.key), request.url);
           signIn.searchParams.set(
             "redirect_url",
             `${request.nextUrl.pathname}${request.nextUrl.search}`,
@@ -248,8 +250,8 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
       ),
     );
   }
-  // assurevantage.com/MMARX is the only address of the Rx site; /mmarx and
-  // other letter cases land on it.
+  // assurevantage.com/MMARX and /AllStaff are the only addresses of the Rx
+  // sites; /mmarx, /allstaff and other letter cases land on them.
   const rxPath = canonicalRxPath(request.nextUrl.pathname);
   if (rxPath) {
     const target = request.nextUrl.clone();

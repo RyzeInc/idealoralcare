@@ -8,11 +8,12 @@ import { useAuth } from "@clerk/nextjs";
 import { CircleUserRound, LogIn, Menu, Phone, Search, X } from "lucide-react";
 import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 import { RX_DISCLAIMER } from "@/lib/rx/content";
-import { rxHref } from "@/lib/rx/routes";
-import { RX_COVERAGE_STARTS, RX_DASHBOARD_HREF, RX_SIGN_IN_HREF } from "@/lib/rx/site";
+import type { RxSitePartner } from "@/convex/lib/rxSites";
+import { rxDashboardHref, rxSignInHref } from "@/lib/rx/site";
 import { EnrollButton, useRxProduct } from "./EnrollButton";
 import { NotifyProvider } from "./NotifyDialog";
 import { WhoToCall } from "./WhoToCall";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 const tel = (phone: string) => `tel:${phone.replace(/\D/g, "")}`;
@@ -35,6 +36,30 @@ export function Wordmark({ invert = false }: { invert?: boolean }) {
         />
       </span>
     </span>
+  );
+}
+
+/**
+ * A client site's co-brand: the client's logo and who the membership is
+ * offered to, on a white band above the header that scrolls away.
+ */
+function PartnerBand({ partner }: { partner: RxSitePartner }) {
+  return (
+    <div className={styles.partnerBand}>
+      <div className={styles.partnerBandInner}>
+        <Image
+          src={partner.logo}
+          alt={partner.logoAlt}
+          width={partner.logoWidth}
+          height={partner.logoHeight}
+          priority
+          className={styles.partnerLogo}
+        />
+        <p>
+          Offered to <strong>{partner.audience}</strong>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -79,9 +104,9 @@ function useStickyBar(pathname: string) {
 }
 
 /**
- * The AssureVantage Rx site chrome (assurevantage.com/MMARX). A standalone
- * site: every link stays inside /MMARX except member sign-in, and nothing
- * points at the other AssureVantage memberships.
+ * The AssureVantage Rx site chrome (assurevantage.com/MMARX, /AllStaff). A
+ * standalone site: every link stays inside the site being viewed, and nothing
+ * points at the other AssureVantage memberships or another client's site.
  */
 export function RxFrame({
   children,
@@ -99,12 +124,13 @@ export function RxFrame({
   const menuOpen = menuPath === pathname;
   const { scrolled, showBar } = useStickyBar(pathname);
   const { open: enrollmentOpen, monthly } = useRxProduct();
+  const { site, href } = useRxSite();
   const menuButton = useRef<HTMLButtonElement>(null);
   // Signed-in visitors see their account where everyone else sees "Sign in".
   const { isSignedIn } = useAuth();
   const accountLink = isSignedIn
-    ? { href: RX_DASHBOARD_HREF, label: "My account", long: "My account" }
-    : { href: RX_SIGN_IN_HREF, label: "Sign in", long: "Already a member? Sign in" };
+    ? { href: rxDashboardHref(site.key), label: "My account", long: "My account" }
+    : { href: rxSignInHref(site.key), label: "Sign in", long: "Already a member? Sign in" };
 
   // Escape closes the menu and returns focus to its button.
   useEffect(() => {
@@ -119,12 +145,12 @@ export function RxFrame({
   }, [menuOpen]);
 
   const nav = [
-    { href: rxHref("home", "how-it-works"), label: "How it works" },
-    { href: rxHref("medications"), label: "$0 medications" },
-    { href: rxHref("home", "programs"), label: "Programs" },
-    { href: rxHref("glp-1"), label: "GLP-1" },
-    { href: rxHref("home", "pricing"), label: "Pricing" },
-    { href: rxHref("home", "faq"), label: "FAQ" },
+    { href: href("home", "how-it-works"), label: "How it works" },
+    { href: href("medications"), label: "$0 medications" },
+    { href: href("home", "programs"), label: "Programs" },
+    { href: href("glp-1"), label: "GLP-1" },
+    { href: href("home", "pricing"), label: "Pricing" },
+    { href: href("home", "faq"), label: "FAQ" },
   ];
   const showStickyBar = !checkout && !account && showBar;
 
@@ -135,10 +161,11 @@ export function RxFrame({
         <a className={styles.skip} href="#rx-main">
           Skip to content
         </a>
+        {site.partner && <PartnerBand partner={site.partner} />}
         <header className={styles.header} data-scrolled={scrolled || undefined}>
           <div className={styles.headerInner}>
             <Link
-              href={rxHref("home")}
+              href={href("home")}
               className={styles.brand}
               aria-label="AssureVantage Rx home"
             >
@@ -189,14 +216,14 @@ export function RxFrame({
               aria-label="AssureVantage Rx mobile"
             >
               <Link
-                href={rxHref("medications")}
+                href={href("medications")}
                 className={styles.mobileNavLead}
                 onClick={() => setMenuPath(null)}
               >
                 <Search size={18} aria-hidden /> Check my medication
               </Link>
               {nav
-                .filter((item) => item.href !== rxHref("medications"))
+                .filter((item) => item.href !== href("medications"))
                 .map((item) => (
                   <Link
                     key={item.href}
@@ -263,10 +290,12 @@ export function RxFrame({
           <div className={styles.footerLegal}>
             <p>{RX_DISCLAIMER}</p>
             <p>
-              <Link href={rxHref("terms")}>Membership terms</Link> ·{" "}
-              <Link href={rxHref("privacy")}>Privacy</Link> · ©{" "}
-              {new Date().getFullYear()} AssureVantage. RxValet is a trademark
-              of its owner.
+              <Link href={href("terms")}>Membership terms</Link> ·{" "}
+              <Link href={href("privacy")}>Privacy</Link> · ©{" "}
+              {new Date().getFullYear()} AssureVantage.{" "}
+              {site.partner
+                ? `${site.partner.name} and RxValet are trademarks of their owners.`
+                : "RxValet is a trademark of its owner."}
             </p>
           </div>
         </footer>
@@ -282,7 +311,7 @@ export function RxFrame({
               <span>
                 {enrollmentOpen
                   ? "covers your whole household"
-                  : `Coverage begins ${RX_COVERAGE_STARTS}`}
+                  : `Coverage begins ${site.coverageStarts}`}
               </span>
             </div>
             <EnrollButton compact tabIndex={showStickyBar ? 0 : -1} />

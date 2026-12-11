@@ -1,20 +1,23 @@
+import { DEFAULT_RX_SITE, RX_SITES, type RxSiteKey } from "@/convex/lib/rxSites";
+import { rxHref } from "./routes";
+
 /**
  * The MMA Rx site's fixed advisor. Enrollments at assurevantage.com/MMARX are
  * credited to this rep code: Chantal Raineri, MMA sub-producer, whose active
- * production tracking code is 100701. Clear it to let members enter an
- * advisor code at checkout instead.
+ * production tracking code is 100701. Each client site's advisor is set in
+ * convex/lib/rxSites.ts.
  */
-export const MMARX_REP_CODE = "100701";
+export const MMARX_REP_CODE = RX_SITES.mmarx.repCode;
+
+/** First coverage date on the MMA site (client email: "effective date of 1/1"). */
+export const RX_COVERAGE_STARTS = RX_SITES[DEFAULT_RX_SITE].coverageStarts;
 
 /**
- * First coverage date for the MMA opportunity (client email: "effective date
- * of 1/1"). Shown beside "Get notified" while enrollment is not yet open.
+ * The Rx member sign-in wizard and dashboard of a site. Both live on
+ * assurevantage.com, the Clerk primary, so credentials are entered in place.
  */
-export const RX_COVERAGE_STARTS = "January 1, 2027";
+export const rxSignInHref = (site: RxSiteKey = DEFAULT_RX_SITE) => rxHref("sign-in", undefined, site);
+export const rxDashboardHref = (site: RxSiteKey = DEFAULT_RX_SITE) => rxHref("dashboard", undefined, site);
 
-/**
- * The Rx member sign-in wizard and dashboard. Both live on assurevantage.com,
- * the Clerk primary, so credentials are entered in place.
- */
-export const RX_SIGN_IN_HREF = "/MMARX/sign-in";
-export const RX_DASHBOARD_HREF = "/MMARX/dashboard";
+export const RX_SIGN_IN_HREF = rxSignInHref();
+export const RX_DASHBOARD_HREF = rxDashboardHref();

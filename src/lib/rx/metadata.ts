@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ASSURE_URL } from "@/lib/assure-content";
 import { rxHref, type RxPage } from "./routes";
+import { DEFAULT_RX_SITE, RX_SITES, type RxSiteKey } from "@/convex/lib/rxSites";
 import { RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 
 const PAGES: Partial<Record<RxPage, { title: string; description: string; noindex?: boolean }>> = {
@@ -54,9 +55,16 @@ const PAGES: Partial<Record<RxPage, { title: string; description: string; noinde
   },
 };
 
-export function rxMetadata(page: RxPage): Metadata {
-  const data = PAGES[page]!;
-  const url = new URL(rxHref(page), ASSURE_URL).href;
+/**
+ * Page metadata for an Rx site. A client site names its client after the
+ * program ("AssureVantage Rx for AllStaff") and is canonical at its own address.
+ */
+export function rxMetadata(page: RxPage, site: RxSiteKey = DEFAULT_RX_SITE): Metadata {
+  const partner = RX_SITES[site].partner;
+  const named = (text: string) =>
+    partner ? text.replace("AssureVantage Rx", `AssureVantage Rx for ${partner.name}`) : text;
+  const data = { ...PAGES[page]!, title: named(PAGES[page]!.title) };
+  const url = new URL(rxHref(page, undefined, site), ASSURE_URL).href;
   return {
     title: { absolute: data.title },
     description: data.description,
@@ -67,7 +75,7 @@ export function rxMetadata(page: RxPage): Metadata {
     openGraph: {
       title: data.title,
       description: data.description,
-      siteName: "AssureVantage Rx",
+      siteName: named("AssureVantage Rx"),
       url,
       images: [{ url: "/rx/glp1-consult.jpg", width: 1350, height: 860, alt: "AssureVantage Rx, powered by RxValet" }],
     },

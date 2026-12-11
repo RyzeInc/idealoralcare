@@ -5,6 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { essentialsCoverageLabel } from "@/lib/essentials-packet-pdf";
 import { isMembershipProgramSlug, membershipProgram } from "@/convex/lib/productSlugs";
+import { rxSiteByKey } from "@/convex/lib/rxSites";
 import { PROVIDER_GROUP_CODE } from "@/lib/constants";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -87,6 +88,13 @@ export async function POST(req: NextRequest) {
           referralCode,
           siteSlug,
         } = metadata;
+        // An AssureVantage Rx order from a client's Rx site (e.g. /AllStaff)
+        // joins that client's group when it has been set up.
+        const rxGroupCode = rxSiteByKey(metadata.rxSite)?.group?.code;
+        const dtcLookup = {
+          ...(siteSlug ? { siteSlug } : {}),
+          ...(rxGroupCode ? { groupCode: rxGroupCode } : {}),
+        };
 
         try {
           // Fetch enrollment session to get site/account/group context
@@ -124,7 +132,7 @@ export async function POST(req: NextRequest) {
               );
               const hierarchy = await convex.query(
                 api.enrollment.sessions.getDTCHierarchy,
-                siteSlug ? { siteSlug } : {},
+                dtcLookup,
               );
               if (!hierarchy) {
                 throw new Error(
@@ -138,7 +146,7 @@ export async function POST(req: NextRequest) {
           } else {
             const hierarchy = await convex.query(
               api.enrollment.sessions.getDTCHierarchy,
-              siteSlug ? { siteSlug } : {},
+              dtcLookup,
             );
             if (!hierarchy) {
               throw new Error(
@@ -535,6 +543,7 @@ export async function POST(req: NextRequest) {
               if (isMembershipProgramSlug(cardData.productSlug)) {
                 const packet = {
                   program: membershipProgram(cardData.productSlug) ?? "essentials",
+                  rxSite: cardData.rxSite,
                   memberName: cardData.memberName,
                   memberFirstName,
                   memberEmail,

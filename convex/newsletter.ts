@@ -2,10 +2,12 @@ import { mutation, query, internalMutation, internalQuery } from "./_generated/s
 import { ConvexError, v } from "convex/values";
 import { requireAccess } from "./lib/authGuards";
 import { normalizeWaitlistContact } from "./lib/waitlistContact";
+import { rxSiteForPath } from "./lib/rxSites";
 
 /**
- * "Get notified when enrollment opens" on assurevantage.com/MMARX. Public, so
- * it stores only the contact and the page; signing up twice is not an error.
+ * "Get notified when enrollment opens" on the AssureVantage Rx sites
+ * (assurevantage.com/MMARX, /AllStaff). Public, so it stores only the contact
+ * and the page, which names the client site; signing up twice is not an error.
  */
 export const joinRxWaitlist = mutation({
   args: { contact: v.string(), source: v.optional(v.string()) },
@@ -17,7 +19,7 @@ export const joinRxWaitlist = mutation({
       .withIndex("by_contact", (q) => q.eq("contact", parsed.contact))
       .first();
     if (!existing) {
-      const source = args.source?.startsWith("/MMARX") ? args.source.slice(0, 120) : undefined;
+      const source = args.source?.startsWith("/") && rxSiteForPath(args.source) ? args.source.slice(0, 120) : undefined;
       await ctx.db.insert("rxWaitlist", { ...parsed, source, createdAt: Date.now() });
     }
     return { channel: parsed.channel };

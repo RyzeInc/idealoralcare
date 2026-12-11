@@ -13,6 +13,7 @@ import { requireServiceOrOwner, serviceSecretArg } from "../lib/serviceAuth";
 import { v } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import { requireAuth, requireAccess } from "../lib/authGuards";
+import { rxSiteForGroupCode } from "../lib/rxSites";
 import {
   resolveEssentialsGroupNumber,
   resolveEssentialsMemberNumber,
@@ -716,6 +717,9 @@ export const getMemberCardDataPublic = query({
       essentialsMemberNumber: resolveEssentialsMemberNumber(profile as any),
       essentialsGroupNumber: resolveEssentialsGroupNumber(group as any),
       bflMemberCode: resolveBflMemberCode(group as Doc<"groups"> | null),
+      // The AssureVantage Rx site the member's group belongs to; packets and
+      // emails link there (convex/lib/rxSites.ts).
+      rxSite: rxSiteForGroupCode((group as Doc<"groups"> | null)?.groupCode).key,
       networks: {
         careington: {
           name: "Dental Discount Network",
@@ -869,6 +873,7 @@ async function resolvePacketData(ctx: QueryCtx, memberProfileId: any) {
     essentialsMemberNumber: resolveEssentialsMemberNumber(profile),
     essentialsGroupNumber: resolveEssentialsGroupNumber(group),
     bflMemberCode: resolveBflMemberCode(group),
+    rxSite: rxSiteForGroupCode(group?.groupCode).key,
     networks: {
       careington: {
         name: "Dental Discount Network",

@@ -18,9 +18,8 @@ import { RX_INCLUSIONS } from "@/convex/lib/rxCatalog";
 import { RX_MONTHLY_CENTS } from "@/convex/lib/productSlugs";
 import { RX_BRAND } from "@/convex/lib/rxBrand";
 import { RX_DISCLAIMER } from "@/lib/rx/content";
-import { rxHref } from "@/lib/rx/routes";
-import { MMARX_REP_CODE } from "@/lib/rx/site";
 import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
+import { useRxSite } from "./useRxSite";
 import styles from "./rx.module.css";
 
 type PaymentMethod = "card" | "ach";
@@ -50,13 +49,14 @@ function Step({
 }
 
 /**
- * AssureVantage Rx checkout (/MMARX/checkout). The same enrollment flow as
+ * AssureVantage Rx checkout (/MMARX/checkout, /AllStaff/checkout). The same enrollment flow as
  * every AssureVantage retail membership — review, payment method, inline
  * account, member details, advisor, signed agreement, then Stripe — for the
  * one Rx membership, inside the standalone Rx site.
  */
 export function RxCheckout() {
   const params = useSearchParams();
+  const { site, href } = useRxSite();
   const { product, loading, monthly } = useRxProduct();
   const { user, isLoaded, isSignedIn } = useUser();
   const { isAuthenticated } = useConvexAuth();
@@ -65,7 +65,7 @@ export function RxCheckout() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [intake, setIntake] = useState<{ userId: string; profile: CheckoutProfile } | null>(null);
   const [referralCode, setReferralCode] = useState<string>(
-    MMARX_REP_CODE || params.get("ref")?.trim() || "",
+    site.repCode || params.get("ref")?.trim() || "",
   );
   const [signature, setSignature] = useState<{ key: string; image: string } | null>(null);
   const [signing, setSigning] = useState(false);
@@ -106,7 +106,7 @@ export function RxCheckout() {
           memberAddress: checkoutAddress(profile),
           email,
           planName: product.name,
-          groupCode: "",
+          groupCode: site.group?.code ?? "",
           term: "Monthly",
           classification: "AssureVantage Rx",
           paymentMode: paymentMethod === "ach" ? "Bank Transfer (ACH)" : "Credit/Debit Card",
@@ -130,11 +130,13 @@ export function RxCheckout() {
           cadence: "monthly",
           paymentMethod,
           siteSlug: "assurevantage",
+          // Which Rx site: payment returns here and the member joins its client group.
+          rxSite: site.key,
           referralCode: referralCode || undefined,
           memberProfile: profile,
           agreementIds: [agreementId],
-          successUrl: `${window.location.origin}${rxHref("success")}?session_id={CHECKOUT_SESSION_ID}`,
-          cancelUrl: `${window.location.origin}${rxHref("checkout")}`,
+          successUrl: `${window.location.origin}${href("success")}?session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${window.location.origin}${href("checkout")}`,
         }),
       });
       const data = await response.json();
@@ -161,7 +163,7 @@ export function RxCheckout() {
           <EnrollmentDate tone="light" />
           <div className={styles.heroActions}>
             <EnrollButton />
-            <Link href={rxHref("home")} className={styles.textLink}>
+            <Link href={href("home")} className={styles.textLink}>
               Back to AssureVantage Rx
             </Link>
           </div>
@@ -234,7 +236,7 @@ export function RxCheckout() {
                 <p>
                   Signed in as <strong>{user?.fullName || email}</strong>
                 </p>
-                <SignOutButton redirectUrl={rxHref("checkout")}>
+                <SignOutButton redirectUrl={href("checkout")}>
                   <button type="button" className={styles.textButton} disabled={busy}>
                     Use a different account
                   </button>
@@ -260,9 +262,9 @@ export function RxCheckout() {
           </Step>
 
           <Step number={4} title="Your advisor" done={!!referralCode}>
-            {MMARX_REP_CODE ? (
+            {site.repCode ? (
               <p>
-                Your enrollment is credited to your MMA advisor (code <strong>{MMARX_REP_CODE}</strong>).
+                Your enrollment is credited to {site.advisorLabel} (code <strong>{site.repCode}</strong>).
               </p>
             ) : (
               <AgentRepCodeSelector
@@ -301,7 +303,7 @@ export function RxCheckout() {
               <span>
                 I understand AssureVantage Rx is a prescription savings membership, <strong>not insurance</strong>,
                 and I accept the{" "}
-                <Link href={rxHref("terms")} target="_blank">
+                <Link href={href("terms")} target="_blank">
                   membership terms
                 </Link>
                 .

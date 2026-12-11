@@ -5,18 +5,22 @@ import { assureProductName } from "@/lib/assure-content";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 import { MAIN_BRAND, programLink } from "@/lib/program-brand";
-import { isRxSitePath, rxHref } from "@/lib/rx/routes";
+import { rxHref } from "@/lib/rx/routes";
+import { rxSiteForPath } from "@/convex/lib/rxSites";
 
 export function useProgramBrand() {
   const pathname = usePathname();
-  // The standalone Rx site (/MMARX) is sold under AssureVantage too, but keeps
-  // every link inside itself.
-  const rxSite = isRxSitePath(pathname);
+  // The standalone Rx sites (/MMARX, /AllStaff) are sold under AssureVantage
+  // too, but each keeps every link inside itself.
+  const rx = rxSiteForPath(pathname);
+  const rxSite = rx !== null;
   const mainBrand =
     rxSite || pathname === "/assurevantage" || pathname.startsWith("/assurevantage/");
   return {
     mainBrand,
     rxSite,
+    /** The Rx site being viewed, when it is one. */
+    rxSiteKey: rx?.key,
     name: mainBrand ? MAIN_BRAND.name : "Ideal Health",
     logo: mainBrand ? MAIN_BRAND.branding.logoUrl : "/newideal/logo.png",
     siteSlug: mainBrand ? MAIN_BRAND.slug : "newideal",
@@ -24,8 +28,8 @@ export function useProgramBrand() {
     link: (href: string) =>
       rxSite
         ? /^\/newideal\/checkout(?:\?|$)/.test(href)
-          ? rxHref("checkout")
-          : rxHref("home")
+          ? rxHref("checkout", undefined, rx?.key)
+          : rxHref("home", undefined, rx?.key)
         : programLink(href, mainBrand),
   };
 }

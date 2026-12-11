@@ -87,7 +87,7 @@ export function isStaffPath(pathname: string): boolean {
   );
 }
 
-/** Every AssureVantage page, including sign-in, checkout and /MMARX, belongs on assurevantage.com. */
+/** Every AssureVantage page, including sign-in, checkout and the Rx sites (/MMARX, /AllStaff), belongs on assurevantage.com. */
 export function marketingRedirectOrigin(host: string, pathname: string): string | null {
   if (!isLegacyHost(host)) return null;
   if (isSplitClerk() && isStaffPath(pathname)) return ASSURE_ORIGIN;

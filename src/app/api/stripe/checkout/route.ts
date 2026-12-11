@@ -15,6 +15,7 @@ import {
   checkoutAddress,
 } from "@/lib/checkout-profile";
 import { checkoutReturnUrls } from "@/lib/checkout-urls";
+import { rxSiteByKey } from "@/convex/lib/rxSites";
 import { domainSite } from "@/lib/site-domains";
 import { formatPrice } from "@/lib/health-plans/types";
 import { getBaseUrl } from "@/lib/env";
@@ -80,6 +81,10 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     const siteSlug = hostSite?.slug || body.siteSlug;
+    // The AssureVantage Rx site (/MMARX, /AllStaff) an Rx order came from; only
+    // known sites are accepted, and only for AssureVantage orders.
+    const rxSite =
+      siteSlug === "assurevantage" ? rxSiteByKey(body.rxSite) : null;
     const memberProfile = normalizeCheckoutProfile(body.memberProfile);
 
     // Validate required fields
@@ -282,12 +287,14 @@ export async function POST(req: NextRequest) {
         { status: 503 },
       );
     }
+    const rxOrder = orderSlugs.every(isRxSlug);
     const returnUrls = checkoutReturnUrls(
       req.url,
       getBaseUrl(),
       siteSlug,
       orderSlugs.some(isBflSlug),
-      orderSlugs.every(isRxSlug),
+      rxOrder,
+      rxSite?.key,
     );
 
     // Family plan is flat-rate. Dependents are collected post-enrollment.
@@ -320,6 +327,9 @@ export async function POST(req: NextRequest) {
         // White-label site the shopper checked out under (e.g. "flourishxv"),
         // read from the [siteSlug] route param. Empty on the primary /health/checkout path.
         siteSlug: siteSlug || "",
+        // Rx site of an Rx order; the webhook places the member in that
+        // client's group (convex/lib/rxSites.ts) when it has one.
+        rxSite: (rxOrder && rxSite?.key) || "",
         dependentCount: String(dependentList.length),
         // Truncate to 500 chars if needed (Stripe metadata limit per value)
         dependents: dependentsMeta.slice(0, 500),

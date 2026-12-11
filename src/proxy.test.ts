@@ -256,3 +256,25 @@ test("the Rx sign-in page itself stays public", async () => {
   expect(response?.headers.get("location") ?? null).toBeNull();
   expect(mocks.auth).not.toHaveBeenCalled();
 });
+
+test("a signed-out AllStaff member signs in on the AllStaff wizard", async () => {
+  const response = await proxy(
+    new NextRequest("https://www.assurevantage.com/AllStaff/dashboard"),
+    event,
+  );
+  const target = new URL(response!.headers.get("location")!);
+  expect(target.pathname).toBe("/AllStaff/sign-in");
+  expect(target.searchParams.get("redirect_url")).toBe("/AllStaff/dashboard");
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+
+test("/allstaff in any letter case lands on /AllStaff before rep-link routing", async () => {
+  const response = await proxy(
+    new NextRequest("https://www.assurevantage.com/allstaff?ref=1"),
+    event,
+  );
+  expect(response?.status).toBe(308);
+  expect(response?.headers.get("location")).toBe("https://www.assurevantage.com/AllStaff?ref=1");
+  const legacy = await proxy(new NextRequest("https://www.getidealoh.com/AllStaff"), event);
+  expect(legacy?.headers.get("location")).toBe("https://www.assurevantage.com/AllStaff");
+});

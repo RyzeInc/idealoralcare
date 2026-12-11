@@ -38,8 +38,9 @@ export const SLUG_RESERVED = new Set([
   "manage-plans","oral-health-scan","dental","discount",
   "teledentistry","how-it-works","faq","blog","compare","success",
   "essentials","oralcare",
-  // AssureVantage Rx site (assurevantage.com/MMARX)
+  // AssureVantage Rx sites (assurevantage.com/MMARX, /AllStaff; convex/lib/rxSites.ts)
   "mmarx",
+  "allstaff",
   "_next","favicon.ico","robots.txt","sitemap.xml","manifest.json",
 ]);
 

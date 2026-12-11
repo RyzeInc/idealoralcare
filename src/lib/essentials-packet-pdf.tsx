@@ -26,6 +26,7 @@ import { isBflSlug, isRxSlug } from "@/convex/lib/productSlugs";
 import { resolveBflMemberCode } from "@/convex/lib/bflCodes";
 import { RECURO_VIRTUAL_CARE } from "@/convex/lib/virtualCareVendor";
 import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
+import { DEFAULT_RX_SITE, RX_SITES, rxSiteByKey } from "@/convex/lib/rxSites";
 
 /**
  * IDEAL HEALTH ESSENTIALS — MEMBER FULFILLMENT PACKET
@@ -135,6 +136,11 @@ export interface EssentialsPacketData {
    * (welcome, pharmacy guide, Rx card). Defaults to the full Essentials packet.
    */
   program?: "essentials" | "bfl" | "rx";
+  /**
+   * The AssureVantage Rx site the member enrolled on ("mmarx", "allstaff"; see
+   * convex/lib/rxSites.ts). The packet and card point there. Defaults to /MMARX.
+   */
+  rxSite?: string;
 }
 
 const isBflPacket = (data: EssentialsPacketData) => data.program === "bfl";
@@ -144,10 +150,14 @@ const isRxPacket = (data: EssentialsPacketData) => data.program === "rx";
 export const RX_PROGRAM = {
   name: "AssureVantage Rx",
   poweredBy: "powered by RxValet",
-  formularyUrl: "www.assurevantage.com/MMARX/medications",
-  glp1Url: "www.assurevantage.com/MMARX/glp-1",
   careEmail: "info@MyRxValet.com",
 } as const;
+
+/** The member's Rx site address as printed, e.g. "www.assurevantage.com/AllStaff/medications". */
+export function rxSiteUrl(data: Pick<EssentialsPacketData, "rxSite">, page = ""): string {
+  const site = rxSiteByKey(data.rxSite) ?? RX_SITES[DEFAULT_RX_SITE];
+  return `www.assurevantage.com${site.path}${page ? `/${page}` : ""}`;
+}
 
 const brandName = (data: EssentialsPacketData) =>
   data.brand?.name ?? "Ideal Health";
@@ -1219,7 +1229,7 @@ function RxWelcomePage({ data }: { data: EssentialsPacketData }) {
       {[
         `Welcome to ${RX_PROGRAM.name}. You now have a better way to manage your household's medication budget. Your $0 Enhanced Medication Program includes ${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at no cost to you, which means fewer surprises at the pharmacy and more confidence filling your prescriptions.`,
         `Prescription needs change, and the program is built to support you through those changes — a first-time prescription, a switch, or a search for a more affordable option. You are not expected to figure everything out on your own. RxValet's live Customer Care Team is there when questions come up.`,
-        `Many members print the medication list at ${RX_PROGRAM.formularyUrl} and share it with their physician so prescriptions can be written with savings in mind.`,
+        `Many members print the medication list at ${rxSiteUrl(data, "medications")} and share it with their physician so prescriptions can be written with savings in mind.`,
       ].map((para) => (
         <Text key={para.slice(0, 40)} style={s.body}>
           {para}
@@ -1324,7 +1334,7 @@ function RxProgramsPage({ data }: { data: EssentialsPacketData }) {
       {[
         [
           "$0 Enhanced Formulary",
-          `${RX_FORMULARY_COUNT} commonly prescribed acute and routine medications and strengths — allergy, arthritis and pain, blood pressure and heart, cholesterol, cold and cough, diabetes, men's and women's health, mental health and more — at no cost. Search the list at ${RX_PROGRAM.formularyUrl}.`,
+          `${RX_FORMULARY_COUNT} commonly prescribed acute and routine medications and strengths — allergy, arthritis and pain, blood pressure and heart, cholesterol, cold and cough, diabetes, men's and women's health, mental health and more — at no cost. Search the list at ${rxSiteUrl(data, "medications")}.`,
         ],
         [
           "Low-Cost Mail Order",
@@ -1340,7 +1350,7 @@ function RxProgramsPage({ data }: { data: EssentialsPacketData }) {
         ],
         [
           "GLP-1 Weight Management",
-          `Member pricing on compounded and FDA-approved brand-name GLP-1 medications, with shipping included. A prescription is required. See current prices at ${RX_PROGRAM.glp1Url}.`,
+          `Member pricing on compounded and FDA-approved brand-name GLP-1 medications, with shipping included. A prescription is required. See current prices at ${rxSiteUrl(data, "glp-1")}.`,
         ],
         [
           "Fully Managed Medication Sourcing",
@@ -1546,7 +1556,7 @@ function MemberCardBackPage({ data }: { data: EssentialsPacketData }) {
                   $0 Medication List
                 </Text>
                 <Text style={cardStyles.backText}>
-                  {RX_PROGRAM.formularyUrl} — listed doses and quantities only;
+                  {rxSiteUrl(data, "medications")} — listed doses and quantities only;
                   routine refills by mail order after the first retail fill
                 </Text>
               </View>
@@ -1626,7 +1636,7 @@ function MemberCardBackPage({ data }: { data: EssentialsPacketData }) {
             <Text style={cardStyles.footerMain}>THIS IS NOT INSURANCE.</Text>
             <Text style={cardStyles.footerSub}>
               Member Services {ESSENTIALS_SUPPORT.phone} ·{" "}
-              {isRxPacket(data) ? "www.assurevantage.com/MMARX" : memberWebsite(data)}
+              {isRxPacket(data) ? rxSiteUrl(data) : memberWebsite(data)}
             </Text>
           </View>
         </View>

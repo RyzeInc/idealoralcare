@@ -66,6 +66,18 @@ describe("AssureVantage Rx product family", () => {
     expect(html).not.toMatch(/BestChoice/i);
     expect(html).not.toMatch(/getidealoh\.com/);
   });
+
+  test("an AllStaff member's welcome email links to /AllStaff, never /MMARX", () => {
+    const { html } = EMAIL_TEMPLATES["rx-fulfillment-packet"].render({
+      memberFirstName: "Jordan", essentialsMemberNumber: "841716653", planName: "AssureVantage Rx — Household",
+      effectiveDate: "Jan 1, 2027", memberServicesPhone: "844-433-2502", portalUrl: "https://www.assurevantage.com",
+      rxSite: "allstaff",
+    });
+    expect(html).toContain("https://www.assurevantage.com/AllStaff/medications");
+    expect(html).toContain("https://www.assurevantage.com/AllStaff/sign-in");
+    expect(html).toContain("https://www.assurevantage.com/AllStaff/glp-1");
+    expect(html).not.toContain("/MMARX");
+  });
 });
 
 describe("eligibility files", () => {
@@ -164,10 +176,12 @@ describe("Get notified when enrollment opens", () => {
     ]);
   });
 
-  test("only /MMARX pages are recorded as the source", async () => {
+  test("only Rx site pages are recorded as the source", async () => {
     const t = convexTest(schema);
     await t.mutation(api.newsletter.joinRxWaitlist, { contact: "a@b.co", source: "https://evil.test" });
-    const [row] = await t.run((ctx) => ctx.db.query("rxWaitlist").collect());
-    expect(row.source).toBeUndefined();
+    await t.mutation(api.newsletter.joinRxWaitlist, { contact: "c@d.co", source: "/AllStaff/medications" });
+    await t.mutation(api.newsletter.joinRxWaitlist, { contact: "e@f.co", source: "/assurevantage" });
+    const rows = await t.run((ctx) => ctx.db.query("rxWaitlist").collect());
+    expect(rows.map((r) => r.source)).toEqual([undefined, "/AllStaff/medications", undefined]);
   });
 });

@@ -488,7 +488,7 @@ export function InlineAuth() {
       await fn({
         strategy: "oauth_google",
         redirectUrl: brand.rxSite
-          ? rxHref("sso-callback")
+          ? rxHref("sso-callback", undefined, brand.rxSiteKey)
           : brand.mainBrand
             ? "/assurevantage/sso-callback"
             : "/health/sso-callback",

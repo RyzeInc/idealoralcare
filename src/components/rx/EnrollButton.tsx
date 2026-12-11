@@ -7,8 +7,7 @@ import { api } from "@/convex/_generated/api";
 import type { CatalogProduct } from "@/lib/health-plans/types";
 import { formatPrice } from "@/lib/health-plans/types";
 import { RX_MONTHLY_CENTS, RX_SLUG } from "@/convex/lib/productSlugs";
-import { rxHref } from "@/lib/rx/routes";
-import { RX_COVERAGE_STARTS } from "@/lib/rx/site";
+import { useRxSite } from "./useRxSite";
 import { useOpenNotify } from "./NotifyDialog";
 import styles from "./rx.module.css";
 
@@ -34,7 +33,7 @@ export function useRxProduct(): {
 }
 
 /**
- * Opens the AssureVantage Rx checkout (/MMARX/checkout). Until the product is
+ * Opens the AssureVantage Rx checkout of the site being viewed. Until the product is
  * switched on in the catalog it becomes "Get notified", which collects an
  * email or phone number instead of leading nowhere.
  */
@@ -50,6 +49,7 @@ export function EnrollButton({
   tabIndex?: number;
 }) {
   const { open, monthly } = useRxProduct();
+  const { href } = useRxSite();
   const openNotify = useOpenNotify();
   const className = `${styles.enroll} ${compact ? styles.enrollCompact : ""} ${variant === "light" ? styles.enrollLight : ""}`;
 
@@ -62,7 +62,7 @@ export function EnrollButton({
     );
   }
   return (
-    <Link href={rxHref("checkout")} className={className} tabIndex={tabIndex}>
+    <Link href={href("checkout")} className={className} tabIndex={tabIndex}>
       {label ?? (compact ? "Enroll now" : `Enroll for ${monthly}/mo`)}
       <ArrowRight size={compact ? 16 : 18} aria-hidden />
     </Link>
@@ -72,11 +72,12 @@ export function EnrollButton({
 /** "Coverage begins January 1, 2027", shown beside the call to action until enrollment opens. */
 export function EnrollmentDate({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const { open } = useRxProduct();
+  const { site } = useRxSite();
   if (open) return null;
   return (
     <p className={styles.enrollmentDate} data-tone={tone}>
       <CalendarDays size={16} aria-hidden />
-      Enrollment opens soon · coverage begins {RX_COVERAGE_STARTS}
+      Enrollment opens soon · coverage begins {site.coverageStarts}
     </p>
   );
 }

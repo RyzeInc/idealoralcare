@@ -518,8 +518,8 @@ export const getEnrollmentSession = query({
  * defaulting to the primary brand.
  */
 export const getDTCHierarchy = query({
-  args: { siteSlug: v.optional(v.string()) },
-  handler: async (ctx: QueryCtx, args: { siteSlug?: string }) => {
+  args: { siteSlug: v.optional(v.string()), groupCode: v.optional(v.string()) },
+  handler: async (ctx: QueryCtx, args: { siteSlug?: string; groupCode?: string }) => {
     const slug = args.siteSlug || "ideal-health";
     // Find the DTC site by slug
     const site = await ctx.db
@@ -528,6 +528,20 @@ export const getDTCHierarchy = query({
       .first();
 
     if (!site || site.status !== "active" || !site.enrollmentDefaults.allowSelfEnrollment) return null;
+
+    // A client's own group on this site (e.g. AllStaff's AssureVantage Rx
+    // group, convex/lib/rxSites.ts). Until it exists and is active, members
+    // join the site's direct-enrollment group below.
+    const groupCode = args.groupCode;
+    if (groupCode) {
+      const clientGroup = await ctx.db
+        .query("groups")
+        .withIndex("by_group_code", (q) => q.eq("groupCode", groupCode))
+        .first();
+      if (clientGroup && clientGroup.status === "active" && clientGroup.siteId === site._id) {
+        return { siteId: site._id, accountId: clientGroup.accountId, groupId: clientGroup._id };
+      }
+    }
 
     // Find the first active account under this site
     const accounts = await ctx.db

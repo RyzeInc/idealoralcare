@@ -5,6 +5,8 @@ import { convexServiceSecret } from "@/lib/convex-service";
 import { ConvexHttpClient } from "convex/browser";
 import Stripe from "stripe";
 import { api } from "@/convex/_generated/api";
+import { rxHref } from "@/lib/rx/routes";
+import { rxSiteByKey } from "@/convex/lib/rxSites";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error("STRIPE_SECRET_KEY environment variable is required");
@@ -56,11 +58,12 @@ export async function POST(req: NextRequest) {
     const origin =
       req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "";
     const site = domainSite(new URL(req.url).hostname);
-    // The Rx dashboard asks to come back to itself; nothing else is accepted.
+    // An Rx dashboard (/MMARX, /AllStaff) asks to come back to itself; only
+    // known Rx sites are accepted.
     const body = await req.json().catch(() => null);
     const returnUrl =
       body?.returnTo === "rx"
-        ? `${site?.origin ?? origin}/MMARX/dashboard`
+        ? `${site?.origin ?? origin}${rxHref("dashboard", undefined, rxSiteByKey(body.rxSite)?.key)}`
         : site
           ? `${site.origin}/assurevantage/manage-plans`
           : `${origin}/health/manage-plans`;
