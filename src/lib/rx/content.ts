@@ -99,10 +99,11 @@ export const RX_PROGRAMS: {
   },
 ];
 
-export const RX_STEPS = [
+/** How it works, with the site's monthly price (e.g. "$19.95"). */
+export const rxSteps = (monthly: string) => [
   {
     title: "Enroll in minutes",
-    body: "One $19.95 monthly membership covers you and your household. Sign your agreement and pay securely online.",
+    body: `One ${monthly} monthly membership covers you and your household. Sign your agreement and pay securely online.`,
   },
   {
     title: "Get your card",
@@ -116,7 +117,7 @@ export const RX_STEPS = [
     title: "Refill by mail",
     body: "After your first retail fill, routine medications ship to your door. RxValet handles the transfer.",
   },
-] as const;
+];
 
 export const RX_PROGRAM_DETAILS = [
   `Your $0 Enhanced Medication Program lists ${RX_FORMULARY_COUNT} commonly prescribed acute, preventive and routine medications and strengths at no cost to you, plus thousands of other medications at a fraction of the retail price.`,
@@ -128,11 +129,14 @@ export const RX_PROGRAM_DETAILS = [
   "Members can use the diabetic supply, international pharmacy and Prescription Assistance programs.",
 ] as const;
 
-/** Home-page FAQ. The first two open by default; `checker` embeds the medication search in the answer. */
-export const RX_FAQ: { q: string; a: string; checker?: true }[] = [
+/**
+ * Home-page FAQ, with the site's monthly price (e.g. "$19.95"). The first two
+ * open by default; `checker` embeds the medication search in the answer.
+ */
+export const rxFaq = (monthly: string): { q: string; a: string; checker?: true }[] => [
   {
     q: "What does AssureVantage Rx cost?",
-    a: "$19.95 a month for the member and everyone in the household. There is no separate charge per person, and one card works for the whole household.",
+    a: `${monthly} a month for the member and everyone in the household. There is no separate charge per person, and one card works for the whole household.`,
   },
   {
     q: "Is this insurance?",

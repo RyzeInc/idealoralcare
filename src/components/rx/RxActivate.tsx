@@ -14,6 +14,8 @@ import { errorText } from "@/lib/convex-error-text";
 import { RX_DISCLAIMER } from "@/lib/rx/content";
 import { Step } from "./RxCheckout";
 import { useRxSite } from "./useRxSite";
+import { useRxProduct } from "./EnrollButton";
+import { KeepCoverageCard } from "./KeepCoverageCard";
 import styles from "./rx.module.css";
 
 /** The matched employee, kept for this tab so it survives creating an account or a Google sign-in. */
@@ -61,6 +63,8 @@ export function RxActivate() {
   const { site, href: rxHref } = useRxSite();
   // The employer as its staff know it (convex/lib/rxSites.ts `activation`).
   const employer = site.activation?.employer ?? site.partner?.name ?? "your employer";
+  // The site's price, which is also what payroll deducts (AllStaff: $26.95).
+  const { monthly } = useRxProduct();
   const ids = useId();
   const status = useQuery(api.groupActivation.siteStatus, { site: site.key });
   const verify = useMutation(api.groupActivation.verify);
@@ -164,6 +168,7 @@ export function RxActivate() {
             Your {employer} prescription benefit is active, and your confirmation will be included in our next
             update to {employer}. Your pharmacy card is in your member account.
           </p>
+          <KeepCoverageCard context="activation" />
           <div className={styles.heroActions}>
             <Link href={rxHref("dashboard")} className={styles.enroll}>
               Go to my member account <ArrowRight size={18} aria-hidden />
@@ -188,8 +193,8 @@ export function RxActivate() {
           <p className={styles.eyebrow}>{employer} staff</p>
           <h1 className={styles.checkoutTitle}>Activate your prescription benefit.</h1>
           <p className={styles.checkoutLead}>
-            Use the employee ID your HR department gave you. Your benefit is paid through payroll deduction, so
-            there&apos;s nothing to pay here.
+            Use the employee ID your HR department gave you. Your benefit is <strong>{monthly}/mo through payroll
+            deduction</strong>, so there&apos;s nothing to pay here.
           </p>
           <p className={styles.fine}>
             Not on {employer} payroll deduction?{" "}
@@ -317,7 +322,8 @@ export function RxActivate() {
                   />
                   <span>
                     I understand AssureVantage Rx is a prescription savings membership, <strong>not insurance</strong>,
-                    paid through my {employer} payroll deduction, and I confirm I&apos;m the employee named above.
+                    paid at {monthly}/mo through my {employer} payroll deduction, and I confirm I&apos;m the employee
+                    named above.
                   </span>
                 </label>
                 {error && (
@@ -338,7 +344,10 @@ export function RxActivate() {
           <h2>Your {employer} benefit</h2>
           <div className={styles.summaryLine}>
             <span>AssureVantage Rx — Member + household</span>
-            <strong>Payroll</strong>
+            <strong>
+              {monthly}
+              <small>/mo payroll</small>
+            </strong>
           </div>
           <ul className={styles.checkList}>
             {RX_INCLUSIONS.slice(0, 4).map((line) => (

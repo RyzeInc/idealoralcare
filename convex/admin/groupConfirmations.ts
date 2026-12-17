@@ -24,6 +24,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { requireAccess, requireAccessAction } from "../lib/authGuards";
 import { RX_SITE_KEYS, RX_SITES } from "../lib/rxSites";
 import { groupByCode } from "../lib/entryRecords";
+import { keepCoverageCounts } from "../portability";
 import { toCsvRow } from "../lib/sanitize";
 import { sha256 } from "../lib/eligibilityIntake";
 
@@ -115,6 +116,8 @@ export const overview = query({
           confirmedCount: confirmed.length,
           unreportedCount: confirmed.filter((m) => !m.confirmationExportId).length,
           lastConfirmedAt: confirmed.reduce((max, m) => Math.max(max, m.eligibilityConfirmedAt ?? 0), 0) || null,
+          // Saved cards for keeping coverage after leaving (convex/portability.ts).
+          keepCoverage: site.activation?.keepCoverageOnCard ? await keepCoverageCounts(ctx, group._id) : null,
           exports: await Promise.all(
             exports.map(async (e) => ({
               _id: e._id,

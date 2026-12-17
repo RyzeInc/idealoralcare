@@ -16,6 +16,7 @@ import { checkoutAddress, type CheckoutProfile } from "@/lib/checkout-profile";
 import { formatPrice } from "@/lib/health-plans/types";
 import { RX_INCLUSIONS } from "@/convex/lib/rxCatalog";
 import { RX_MONTHLY_CENTS } from "@/convex/lib/productSlugs";
+import { rxSiteMonthlyCents } from "@/convex/lib/rxSites";
 import { RX_BRAND } from "@/convex/lib/rxBrand";
 import { RX_DISCLAIMER } from "@/lib/rx/content";
 import { EnrollButton, EnrollmentDate, useRxProduct } from "./EnrollButton";
@@ -76,12 +77,16 @@ export function RxCheckout() {
 
   const profile = intake && intake.userId === user?.id ? intake.profile : null;
   const canSign = Boolean(isSignedIn && isAuthenticated && profile && product);
-  // The catalog price once loaded; the published $19.95 until then.
-  const charge = product
-    ? paymentMethod === "ach"
-      ? product.pricing.monthlyACHCents
-      : product.pricing.monthlyCardCents
-    : RX_MONTHLY_CENTS;
+  // The site's own price (AllStaff: $26.95), else the catalog price once
+  // loaded, else the published $19.95. The server charges the same amount.
+  const charge = rxSiteMonthlyCents(
+    site,
+    product
+      ? paymentMethod === "ach"
+        ? product.pricing.monthlyACHCents
+        : product.pricing.monthlyCardCents
+      : RX_MONTHLY_CENTS,
+  );
   // Any change to who is enrolling, how they pay or the price needs a fresh signature.
   const signatureKey = JSON.stringify([user?.id, profile, product?._id, paymentMethod, charge]);
   const signed = signature?.key === signatureKey;

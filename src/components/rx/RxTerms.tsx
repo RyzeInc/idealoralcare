@@ -1,5 +1,6 @@
 import { RX_DISCLAIMER, RX_MEMBER_SERVICES, RX_PROGRAM_DETAILS } from "@/lib/rx/content";
 import { RX_MONTHLY_CENTS } from "@/convex/lib/productSlugs";
+import { DEFAULT_RX_SITE, RX_SITES, rxSiteMonthlyCents, type RxSiteKey } from "@/convex/lib/rxSites";
 import { formatPrice } from "@/lib/health-plans/types";
 import styles from "./rx.module.css";
 
@@ -7,8 +8,9 @@ import styles from "./rx.module.css";
  * AssureVantage Rx membership terms (/MMARX/terms, /AllStaff/terms) — the same terms members
  * sign in the Rx membership agreement at checkout.
  */
-export function RxTerms() {
-  const price = formatPrice(RX_MONTHLY_CENTS);
+export function RxTerms({ site = DEFAULT_RX_SITE }: { site?: RxSiteKey }) {
+  // A client site's own price (AllStaff: $26.95), else the catalog's $19.95.
+  const price = formatPrice(rxSiteMonthlyCents(RX_SITES[site], RX_MONTHLY_CENTS));
   return (
     <>
       <section className={styles.pageHero}>

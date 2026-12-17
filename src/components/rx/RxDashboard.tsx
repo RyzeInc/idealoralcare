@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
 import {
   AlertTriangle,
@@ -31,7 +31,8 @@ import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { rxDashboardView, type RxMembership } from "@/lib/rx/dashboard";
 import { readMyList } from "@/lib/rx/myList";
 import { rxSignInHref } from "@/lib/rx/site";
-import { EnrollButton } from "./EnrollButton";
+import { EnrollButton, useRxProduct } from "./EnrollButton";
+import { KeepCoverageCard } from "./KeepCoverageCard";
 import { HeroSearch } from "./HeroSearch";
 import { WhoToCall } from "./WhoToCall";
 import { useRxSite } from "./useRxSite";
@@ -312,6 +313,7 @@ export function RxDashboard() {
       firstName={user?.firstName ?? null}
       email={user?.primaryEmailAddress?.emailAddress ?? null}
       onSignOut={() => void clerk.signOut({ redirectUrl: rxSignInHref(site.key) })}
+      keepCoverage={<KeepCoverageCard context="dashboard" />}
     />
   );
 }
@@ -325,6 +327,7 @@ export function RxDashboardBody({
   firstName,
   email,
   onSignOut: signOut,
+  keepCoverage,
 }: {
   data: RxMembership | null;
   error: string;
@@ -333,8 +336,11 @@ export function RxDashboardBody({
   firstName: string | null;
   email: string | null;
   onSignOut: () => void;
+  /** Payroll members: save a card to keep coverage (KeepCoverageCard), shown until they do. */
+  keepCoverage?: ReactNode;
 }) {
   const { href: siteHref } = useRxSite();
+  const { monthly } = useRxProduct();
   const view = useMemo(() => (data ? rxDashboardView(data) : null), [data]);
   const checkedAt = useSyncExternalStore(subscribe, today, () => 0);
   const effective = data?.profile?.effectiveDate ? new Date(data.profile.effectiveDate).getTime() : NaN;
@@ -414,7 +420,7 @@ export function RxDashboardBody({
               <h2>AssureVantage Rx isn&apos;t on this account.</h2>
               <p>
                 Your other AssureVantage memberships are in your member portal. You can add AssureVantage Rx for your
-                household for $19.95 a month.
+                household for {monthly} a month.
               </p>
               <div className={styles.authActions}>
                 <a href={PORTAL_HREF} className={styles.button}>
@@ -434,6 +440,7 @@ export function RxDashboardBody({
                   </span>
                 </p>
               )}
+              {keepCoverage}
               <div className={styles.dashTop}>
                 <article className={styles.dashCard}>
                   <h2 className={styles.dashCardTitle}>

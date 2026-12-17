@@ -138,6 +138,19 @@ export default function EligibilityConfirmationsPage() {
                     <dd className="text-sm font-medium">{employer.lastConfirmedAt ? dateTime(employer.lastConfirmedAt) : "—"}</dd>
                   </div>
                 </dl>
+                {employer.keepCoverage && (
+                  <p className="mt-4 text-sm text-slate-600">
+                    <strong>Keep-your-coverage cards:</strong> {employer.keepCoverage.saved.toLocaleString()} saved ·{" "}
+                    {employer.keepCoverage.continuing.toLocaleString()} continuing on their card after leaving
+                    {employer.keepCoverage.failed > 0 && (
+                      <span className="text-amber-700">
+                        {" "}
+                        · {employer.keepCoverage.failed} could not continue (see the member&apos;s activity in User
+                        Audit)
+                      </span>
+                    )}
+                  </p>
+                )}
                 {!employer.group.hasBroker && (
                   <p className="mt-4 text-sm text-slate-500">
                     No broker is set on this group, so activations are tracked but no commission is credited. Set

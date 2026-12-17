@@ -4,6 +4,7 @@ import { decodeEntry } from "@/convex/lib/entryTracking";
 import { convexServiceSecret } from "@/lib/convex-service";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { essentialsCoverageLabel } from "@/lib/essentials-packet-pdf";
 import { isMembershipProgramSlug, membershipProgram } from "@/convex/lib/productSlugs";
 import { rxSiteByKey } from "@/convex/lib/rxSites";
@@ -25,6 +26,45 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
  *
  * Requires STRIPE_WEBHOOK_SECRET environment variable
  */
+/**
+ * Record the card a payroll member saved through Checkout in setup mode
+ * (src/app/api/stripe/save-card). Convex re-checks eligibility and the price;
+ * a card it replaces is detached from Stripe.
+ */
+async function recordKeepCoverageCard(
+  session: Stripe.Checkout.Session,
+  metadata: Record<string, string>,
+  convex: ConvexHttpClient,
+) {
+  const setupIntentId = typeof session.setup_intent === "string" ? session.setup_intent : session.setup_intent?.id;
+  if (!setupIntentId || !metadata.clerkUserId || !metadata.memberProfileId) {
+    throw new Error("Keep-coverage setup session is missing its setup intent or member");
+  }
+  const setupIntent = await stripe.setupIntents.retrieve(setupIntentId, { expand: ["payment_method"] });
+  const paymentMethod = setupIntent.payment_method as Stripe.PaymentMethod | null;
+  if (!paymentMethod || setupIntent.status !== "succeeded") {
+    throw new Error(`Keep-coverage setup intent ${setupIntentId} has no confirmed card`);
+  }
+  const result = await convex.mutation(api.portability.recordSavedCard, {
+    serviceSecret: convexServiceSecret(),
+    clerkUserId: metadata.clerkUserId,
+    memberProfileId: metadata.memberProfileId as Id<"memberProfiles">,
+    stripeCustomerId: session.customer as string,
+    stripePaymentMethodId: paymentMethod.id,
+    cardBrand: paymentMethod.card?.brand,
+    cardLast4: paymentMethod.card?.last4,
+    cardExpMonth: paymentMethod.card?.exp_month,
+    cardExpYear: paymentMethod.card?.exp_year,
+    consentVersion: metadata.consentVersion ?? "",
+    consentedAt: Number(metadata.consentedAt) || Date.now(),
+  });
+  if (result.replacedPaymentMethodId) {
+    await stripe.paymentMethods.detach(result.replacedPaymentMethodId).catch((error) => {
+      console.warn("[webhook] Could not detach replaced keep-coverage card:", error);
+    });
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.text();
@@ -73,6 +113,20 @@ export async function POST(req: NextRequest) {
         const metadata = (session.metadata || {}) as Record<string, string>;
         const stripeCustomerId = session.customer as string;
         const stripeSubscriptionId = session.subscription as string;
+
+        // A payroll member saved a card to keep their coverage (setup mode:
+        // nothing was charged). Never an enrollment — handled and done here.
+        if (session.mode === "setup") {
+          if (metadata.purpose === "keep_coverage") {
+            try {
+              await recordKeepCoverageCard(session, metadata, convex);
+            } catch (error) {
+              console.error("[webhook] Could not record a keep-coverage card:", error);
+              processingFailed = true;
+            }
+          }
+          break;
+        }
 
         // Guard: session must have required metadata
         if (!metadata?.clerkUserId) {

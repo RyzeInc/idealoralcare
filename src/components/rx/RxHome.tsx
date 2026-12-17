@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { RX_BRAND, RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
 import { CONDITIONS, type ConditionKey } from "@/lib/rx/formulary";
-import { RX_FAQ, RX_STATS, RX_STEPS } from "@/lib/rx/content";
+import { RX_STATS, rxFaq, rxSteps } from "@/lib/rx/content";
 import { GLP1_MEDICATIONS, lowestPrice } from "@/lib/rx/glp1";
 import { RX_INCLUSIONS } from "@/convex/lib/rxCatalog";
 import { formatPrice } from "@/lib/health-plans/types";
@@ -205,7 +205,7 @@ export function RxHome() {
             <h2>From enrollment to your first $0 fill.</h2>
           </Reveal>
           <ol className={styles.steps}>
-            {RX_STEPS.map((step, i) => (
+            {rxSteps(monthly).map((step, i) => (
               <Reveal as="li" key={step.title} delay={i * 110} className={styles.step}>
                 <span className={styles.stepNum}>{i + 1}</span>
                 <h3>{step.title}</h3>
@@ -358,7 +358,7 @@ export function RxHome() {
             <h2>Everything you need to know.</h2>
           </Reveal>
           <div className={styles.faq}>
-            {RX_FAQ.map(({ q, a, checker }, i) => (
+            {rxFaq(monthly).map(({ q, a, checker }, i) => (
               <details key={q} open={i < 2}>
                 <summary>{q}</summary>
                 <p>{a}</p>

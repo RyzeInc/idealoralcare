@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { ASSURE_URL } from "@/lib/assure-content";
 import { rxHref, type RxPage } from "./routes";
-import { DEFAULT_RX_SITE, RX_SITES, type RxSiteKey } from "@/convex/lib/rxSites";
+import { DEFAULT_RX_SITE, RX_SITES, rxSiteMonthlyCents, type RxSiteKey } from "@/convex/lib/rxSites";
+import { RX_MONTHLY_CENTS } from "@/convex/lib/productSlugs";
+import { formatPrice } from "@/lib/health-plans/types";
 import { RX_FORMULARY_COUNT } from "@/convex/lib/rxBrand";
+
+/** Stands in for the site's monthly price in page copy below. */
+const MONTHLY = "{monthly}";
 
 const PAGES: Partial<Record<RxPage, { title: string; description: string; noindex?: boolean }>> = {
   home: {
     title: `AssureVantage Rx — ${RX_FORMULARY_COUNT} medications at $0 for your household`,
     description:
-      `AssureVantage Rx, powered by RxValet: ${RX_FORMULARY_COUNT} medications and strengths at $0, 90-day mail order from $14.95, insulin and GLP-1 member pricing — one $19.95/month membership for your whole household.`,
+      `AssureVantage Rx, powered by RxValet: ${RX_FORMULARY_COUNT} medications and strengths at $0, 90-day mail order from $14.95, insulin and GLP-1 member pricing — one ${MONTHLY}/month membership for your whole household.`,
   },
   medications: {
     title: "$0 Medication List — AssureVantage Rx",
@@ -68,7 +73,12 @@ export function rxMetadata(page: RxPage, site: RxSiteKey = DEFAULT_RX_SITE): Met
   const partner = RX_SITES[site].partner;
   const named = (text: string) =>
     partner ? text.replace("AssureVantage Rx", `AssureVantage Rx for ${partner.name}`) : text;
-  const data = { ...PAGES[page]!, title: named(PAGES[page]!.title) };
+  const monthly = formatPrice(rxSiteMonthlyCents(RX_SITES[site], RX_MONTHLY_CENTS));
+  const data = {
+    ...PAGES[page]!,
+    title: named(PAGES[page]!.title),
+    description: PAGES[page]!.description.replaceAll(MONTHLY, monthly),
+  };
   const url = new URL(rxHref(page, undefined, site), ASSURE_URL).href;
   return {
     title: { absolute: data.title },

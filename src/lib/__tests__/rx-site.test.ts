@@ -19,6 +19,7 @@ import { rxDashboardView, type RxMembership } from "@/lib/rx/dashboard";
 import { MMARX_REP_CODE } from "@/lib/rx/site";
 import { RX_SITES, RX_SITE_KEYS, rxSiteByKey, rxSiteForGroupCode, rxSiteForPath } from "@/convex/lib/rxSites";
 import { rxMetadata } from "@/lib/rx/metadata";
+import { rxFaq, rxSteps } from "@/lib/rx/content";
 import { RX_PROGRAM, rxSiteUrl } from "@/lib/essentials-packet-pdf";
 import { existsSync } from "node:fs";
 import { marketingRedirectOrigin } from "@/lib/site-domains";
@@ -352,5 +353,26 @@ describe("Rx member account", () => {
 
   test("the fixed MMA advisor is Chantal Raineri's production rep code", () => {
     expect(MMARX_REP_CODE).toBe("100701");
+  });
+});
+
+describe("AllStaff pricing", () => {
+  test("AllStaff's pages say $26.95; MMARX's say $19.95", () => {
+    expect(rxMetadata("home", "allstaff").description).toMatch(/\$26\.95\/month/);
+    expect(rxMetadata("home", "mmarx").description).toMatch(/\$19\.95\/month/);
+    expect(rxSteps("$26.95")[0].body).toMatch(/\$26\.95/);
+    expect(rxFaq("$26.95")[0].a).toMatch(/^\$26\.95 a month/);
+  });
+
+  test("no Rx page hard-codes the MMARX price", () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : [],
+      );
+    for (const file of [...files("src/components/rx"), ...files("src/lib/rx"), ...files("src/app/AllStaff")]) {
+      // What visitors see, not comments.
+      const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(code, file).not.toMatch(/\$19\.95/);
+    }
   });
 });

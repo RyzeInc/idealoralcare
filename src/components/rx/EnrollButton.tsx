@@ -7,11 +7,12 @@ import { api } from "@/convex/_generated/api";
 import type { CatalogProduct } from "@/lib/health-plans/types";
 import { formatPrice } from "@/lib/health-plans/types";
 import { RX_MONTHLY_CENTS, RX_SLUG } from "@/convex/lib/productSlugs";
+import { rxSiteMonthlyCents } from "@/convex/lib/rxSites";
 import { useRxSite } from "./useRxSite";
 import { useOpenNotify } from "./NotifyDialog";
 import styles from "./rx.module.css";
 
-/** The Rx membership as the catalog prices it, or null until it is configured. */
+/** The Rx membership as the site being viewed prices it, or null until it is configured. */
 export function useRxProduct(): {
   product: CatalogProduct | null;
   loading: boolean;
@@ -22,7 +23,9 @@ export function useRxProduct(): {
 } {
   const product = useQuery(api.catalog.queries.getBySlug, { slug: RX_SLUG }) as CatalogProduct | null | undefined;
   const live = product && product.isVisible !== false ? product : null;
-  const monthlyCents = live?.pricing.monthlyCardCents ?? RX_MONTHLY_CENTS;
+  // A client site may have its own price (AllStaff: $26.95); otherwise the catalog's.
+  const { site } = useRxSite();
+  const monthlyCents = rxSiteMonthlyCents(site, live?.pricing.monthlyCardCents ?? RX_MONTHLY_CENTS);
   return {
     product: live,
     loading: product === undefined,

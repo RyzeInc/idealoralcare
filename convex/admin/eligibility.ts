@@ -1,4 +1,5 @@
 import { mutation, query, action, internalMutation, type MutationCtx } from "../_generated/server";
+import { continueCoverageInsteadOfTermination } from "../lib/portability";
 import { v } from "convex/values";
 import { api, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -1920,6 +1921,9 @@ async function terminateFromEligibility(
   description: string,
   now: number,
 ): Promise<number> {
+  // A payroll member who saved a card keeps their coverage (and their
+  // household's) on it instead of ending — lib/portability.ts.
+  if (await continueCoverageInsteadOfTermination(ctx, member, terminationDate, now)) return 0;
   let count = (await markTerminated(ctx, member, terminationDate, description, now)) ? 1 : 0;
 
   if (member.memberRole === "dependent") {

@@ -3205,6 +3205,47 @@ export default defineSchema({
     windowStart: v.number(),
     lockedUntil: v.optional(v.number()),
   }).index("by_key", ["key"]),
+  // KEEP YOUR COVERAGE (convex/portability.ts) — a payroll member's saved card,
+  // their consent, and what happened when their employer coverage ended.
+  // The card is never charged while the employer pays. When employer coverage
+  // ends, the membership continues on the card at the agreed price, first
+  // charged no sooner than a week after we email them (owner, December 17, 2026).
+  portableCoverage: defineTable({
+    memberProfileId: v.id("memberProfiles"),
+    customerId: v.string(),                         // Clerk user id
+    groupId: v.id("groups"),
+    rxSite: v.optional(v.string()),                 // lib/rxSites.ts key the member belongs to
+    stripeCustomerId: v.string(),
+    stripePaymentMethodId: v.string(),
+    cardBrand: v.optional(v.string()),
+    cardLast4: v.optional(v.string()),
+    cardExpMonth: v.optional(v.number()),
+    cardExpYear: v.optional(v.number()),
+    monthlyCents: v.number(),                       // the price they agreed to continue at
+    consentVersion: v.string(),
+    consentText: v.string(),                        // exactly what they agreed to
+    consentedAt: v.number(),
+    status: v.union(
+      v.literal("saved"),                           // card on file; employer still pays
+      v.literal("continuing"),                      // employer coverage ended; switching to the card
+      v.literal("continued"),                       // now billed to the card (stripeSubscriptionId)
+      v.literal("failed"),                          // could not continue; coverage ended normally
+      v.literal("removed"),                         // member removed the card
+    ),
+    employerCoverageEndedOn: v.optional(v.string()), // ISO date their employer coverage ended
+    noticeSentAt: v.optional(v.number()),
+    firstChargeAt: v.optional(v.number()),
+    stripeSubscriptionId: v.optional(v.string()),
+    bundleId: v.optional(v.id("subscriptionBundles")),
+    failureReason: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_member", ["memberProfileId"])
+    .index("by_customer", ["customerId"])
+    .index("by_group_status", ["groupId", "status"])
+    .index("by_status", ["status"]),
+
   // Return files sent back to the employer listing who confirmed eligibility.
   groupConfirmationExports: defineTable({
     groupId: v.id("groups"),

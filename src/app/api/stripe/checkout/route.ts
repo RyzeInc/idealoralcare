@@ -15,7 +15,7 @@ import {
   checkoutAddress,
 } from "@/lib/checkout-profile";
 import { checkoutReturnUrls } from "@/lib/checkout-urls";
-import { rxSiteByKey } from "@/convex/lib/rxSites";
+import { rxSiteByKey, rxSiteMonthlyCents } from "@/convex/lib/rxSites";
 import { domainSite } from "@/lib/site-domains";
 import { formatPrice } from "@/lib/health-plans/types";
 import { getBaseUrl } from "@/lib/env";
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
       );
     const priced = products.map((product) => {
       const pricing = product!.pricing;
-      const amount =
+      const catalogAmount =
         cadence === "monthly"
           ? paymentMethod === "ach"
             ? pricing.monthlyACHCents
@@ -181,6 +181,12 @@ export async function POST(req: NextRequest) {
           : paymentMethod === "ach"
             ? pricing.annualACHCents
             : pricing.annualCardCents;
+      // A client Rx site's own price (AllStaff: $26.95/mo), from the server's
+      // registry — never from the browser. Rx is monthly-only (checked above).
+      const amount =
+        rxSite && cadence === "monthly" && isRxSlug(product!.slug)
+          ? rxSiteMonthlyCents(rxSite, catalogAmount)
+          : catalogAmount;
       const key =
         `${cadence === "monthly" ? "monthly" : "annual"}${paymentMethod === "ach" ? "ACH" : "Card"}Id` as
           | "monthlyCardId"

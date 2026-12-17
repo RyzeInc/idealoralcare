@@ -286,6 +286,8 @@ POST /api/stripe/checkout
 POST /api/stripe/change-plan
 POST /api/stripe/cancel
 POST /api/stripe/setup-payment
+POST /api/stripe/save-card     (payroll member saves a card to keep coverage; setup mode, never charged)
+DELETE /api/stripe/save-card   (removes a saved card before it is used)
 POST /api/stripe/billing-portal
 GET  /api/stripe/member-invoices
 POST /api/stripe/sync

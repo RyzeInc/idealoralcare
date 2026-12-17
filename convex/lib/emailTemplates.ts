@@ -613,6 +613,83 @@ function bflFulfillmentHtml(data: BflFulfillmentEmailData): string {
   `;
 }
 
+export interface CoverageContinuationEmailData {
+  memberFirstName: string;
+  /** The employer whose payroll coverage ended, e.g. "AllStaff". */
+  employer: string;
+  /** "December 31, 2026" — the last day the employer paid. */
+  employerCoverageEndedOn: string;
+  /** "$26.95" */
+  monthly: string;
+  /** "Visa ending 4242" */
+  cardLabel: string;
+  /** "January 7, 2027" — the first charge to the card. */
+  firstChargeDate: string;
+  memberServicesPhone: string;
+  portalUrl: string;
+  /** The Rx site the member belongs to ("allstaff"); links point there. */
+  rxSite?: string;
+}
+
+/**
+ * Sent when a payroll member's employer coverage ends and their AssureVantage
+ * Rx membership continues on the card they saved (convex/portabilityNode.ts).
+ * Goes out at least CONTINUATION_NOTICE_DAYS before the first charge.
+ */
+function coverageContinuationHtml(data: CoverageContinuationEmailData): string {
+  const base = data.portalUrl.replace(/\/$/, "");
+  const site = `${base}${(rxSiteByKey(data.rxSite) ?? RX_SITES[DEFAULT_RX_SITE]).path}`;
+  const row = (label: string, value: string, last = false) => `
+            <tr${last ? "" : ' style="border-bottom: 1px solid #eef2f7;"'}>
+              <td style="padding: 8px 0; color: #64748b;">${label}</td>
+              <td style="padding: 8px 0; font-weight: bold; text-align: right; color: ${RX_BRAND.navy};">${value}</td>
+            </tr>`;
+  return `
+    <div style="font-family: Inter, Arial, sans-serif; max-width: 640px; margin: 0 auto; color: ${RX_BRAND.ink}; background: ${RX_BRAND.canvas};">
+      <div style="background: ${RX_BRAND.heroGradient}; background-color: ${RX_BRAND.navyMid}; padding: 30px 24px; text-align: center; border-radius: 12px 12px 0 0;">
+        <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #bfe6ff;">AssureVantage Rx &middot; powered by RxValet</p>
+        <h1 style="margin: 0; font-size: 24px; color: #ffffff;">Your prescription benefit continues</h1>
+      </div>
+
+      <div style="padding: 28px 24px;">
+        <p style="font-size: 16px; margin-bottom: 8px;">Hi ${escapeHtml(data.memberFirstName)},</p>
+        <p style="font-size: 14px; line-height: 1.7;">
+          Your ${escapeHtml(data.employer)} payroll coverage ended on ${escapeHtml(data.employerCoverageEndedOn)}. As you
+          chose when you saved your card, <strong>your AssureVantage Rx membership continues</strong> &mdash; same card,
+          same $0 medications, nothing for your pharmacy to change.
+        </p>
+
+        <div style="background: white; border: 1px solid ${RX_BRAND.hairline}; border-radius: 10px; padding: 18px; margin: 20px 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            ${row("Monthly membership", `${escapeHtml(data.monthly)}/month`)}
+            ${row("Charged to", escapeHtml(data.cardLabel))}
+            ${row("First charge", escapeHtml(data.firstChargeDate), true)}
+          </table>
+        </div>
+
+        <p style="font-size: 14px; line-height: 1.7;">
+          <strong>Don&rsquo;t want to continue?</strong> Contact Member Services before ${escapeHtml(data.firstChargeDate)} and
+          you won&rsquo;t be charged: <strong>${escapeHtml(data.memberServicesPhone)}</strong> or
+          <a href="mailto:${RX_BRAND.memberServicesEmail}" style="color: ${RX_BRAND.blueDeep}; text-decoration: none;">${RX_BRAND.memberServicesEmail}</a>,
+          Mon&ndash;Fri 9am&ndash;6pm. You can cancel any time after that too.
+        </p>
+
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${escapeHtml(site)}/sign-in" style="display: inline-block; background: ${RX_BRAND.blueDeep}; color: #ffffff; padding: 12px 24px; border-radius: 999px; font-weight: bold; font-size: 14px; text-decoration: none;">Open my member account</a>
+          <p style="margin: 8px 0 0; font-size: 12px; color: #64748b;">Your card, billing and receipts, any time.</p>
+        </div>
+      </div>
+
+      <div style="background: #eef2f7; padding: 20px 24px; border-radius: 0 0 8px 8px;">
+        <p style="font-size: 11px; color: #64748b; line-height: 1.5; margin: 0;">
+          AssureVantage Rx is a prescription savings membership and is NOT insurance. Pharmacy programs are provided by
+          RxValet, a third-party organization.
+        </p>
+      </div>
+    </div>
+  `;
+}
+
 export interface RxFulfillmentEmailData {
   memberFirstName: string;
   essentialsMemberNumber: string;
@@ -1715,6 +1792,30 @@ export const EMAIL_TEMPLATES = {
       effectiveDate: sampleDate(),
       memberServicesPhone: "844-433-2502",
       portalUrl: getBaseUrl(),
+    }),
+  }),
+
+  "coverage-continuation": defineTemplate<CoverageContinuationEmailData>({
+    label: "AssureVantage Rx Coverage Continues on Card",
+    description:
+      "Tells a payroll member whose employer coverage ended that their Rx membership continues on the card they saved, when the first charge is, and how to cancel before it.",
+    category: "member",
+    status: "live",
+    trigger: "convex/portabilityNode.ts \u2192 startContinuation (employer eligibility ended for a member with a saved card)",
+    render: (data) => ({
+      subject: "Your AssureVantage Rx membership continues",
+      html: coverageContinuationHtml(data),
+    }),
+    sample: (o) => ({
+      memberFirstName: o.firstName,
+      employer: "AllStaff",
+      employerCoverageEndedOn: "December 31, 2026",
+      monthly: "$26.95",
+      cardLabel: "Visa ending 4242",
+      firstChargeDate: sampleDate(),
+      memberServicesPhone: "844-433-2502",
+      portalUrl: getAssureBaseUrl(),
+      rxSite: "allstaff",
     }),
   }),
 

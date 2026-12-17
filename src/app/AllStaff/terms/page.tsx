@@ -7,7 +7,7 @@ export const metadata = rxMetadata("terms", "allstaff");
 export default function RxTermsPage() {
   return (
     <RxFrame>
-      <RxTerms />
+      <RxTerms site="allstaff" />
     </RxFrame>
   );
 }

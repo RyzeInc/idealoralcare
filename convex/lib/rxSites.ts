@@ -53,6 +53,12 @@ export interface RxSiteGroup {
 export interface RxSiteActivation {
   /** The employer as staff know it, e.g. "AllStaff". */
   employer: string;
+  /**
+   * Staff may save a card so their membership continues on it, at the site's
+   * price, if their payroll coverage ends — Aflac-style portability (owner,
+   * December 17, 2026). Optional for the member; see convex/portability.ts.
+   */
+  keepCoverageOnCard?: boolean;
 }
 
 export interface RxSiteConfig {
@@ -61,6 +67,13 @@ export interface RxSiteConfig {
   path: string;
   /** Advisor rep code credited with every enrollment; "" lets members enter one. */
   repCode: string;
+  /**
+   * The site's monthly membership price in cents, when it differs from the
+   * catalog's AssureVantage Rx price ($19.95). Charged at checkout (a saved
+   * Stripe Price at this amount must exist on the Rx product), deducted
+   * through payroll, and shown on every page of the site.
+   */
+  monthlyCents?: number;
   /** Names the fixed advisor at checkout, e.g. "your MMA advisor". */
   advisorLabel: string;
   /** First coverage date, shown beside "Get notified" until enrollment opens. */
@@ -99,6 +112,8 @@ export const RX_SITES: Record<RxSiteKey, RxSiteConfig> = {
     key: "allstaff",
     path: "/AllStaff",
     repCode: "",
+    // AllStaff's price, by card and by payroll deduction (owner, December 17, 2026).
+    monthlyCents: 2695,
     advisorLabel: "your AllStaff advisor",
     coverageStarts: "January 1, 2027",
     partner: {
@@ -113,7 +128,7 @@ export const RX_SITES: Record<RxSiteKey, RxSiteConfig> = {
     // Owner, December 15, 2026: AllStaff pays through payroll deduction; staff
     // activate with their HR-assigned ID + date of birth, and the card
     // checkout stays open beside it (owner, December 17, 2026).
-    activation: { employer: "AllStaff" },
+    activation: { employer: "AllStaff", keepCoverageOnCard: true },
   },
 };
 
@@ -138,6 +153,11 @@ export function rxSiteForPath(pathname: string): RxSiteConfig | null {
     if (lower.startsWith(base) && /^(?:[/?#]|$)/.test(lower.slice(base.length))) return RX_SITES[key];
   }
   return null;
+}
+
+/** The monthly price on a site: its own price, else the catalog's. */
+export function rxSiteMonthlyCents(site: RxSiteConfig | null | undefined, catalogCents: number): number {
+  return site?.monthlyCents ?? catalogCents;
 }
 
 /** The site whose member group has this code, or null — for tracking, where "no site" matters. */

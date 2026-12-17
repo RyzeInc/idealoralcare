@@ -3789,3 +3789,10 @@
     display: block;
   }
 }
+
+/* Keep your coverage (KeepCoverageCard): the optional saved-card offer stands out until it is taken up. */
+.dashCard[data-highlight] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(11, 149, 238, 0.15), var(--shadow-sm);
+  margin-bottom: 20px;
+}
