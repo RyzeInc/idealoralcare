@@ -1,4 +1,6 @@
 import { mutation, query, internalMutation } from "../_generated/server";
+import { entryTouchValidator } from "../lib/entryValidator";
+import { resolveEntryRecord } from "../lib/entryRecords";
 import { MutationCtx, QueryCtx } from "../_generated/server";
 import { requireServiceSecret, serviceSecretArg } from "../lib/serviceAuth";
 import { v } from "convex/values";
@@ -353,6 +355,8 @@ export const completeEnrollmentSession = mutation({
     brokerId: v.optional(v.string()), // partnerLeaders._id of attributed rep
     agencyId: v.optional(v.string()), // distributionPartners._id of attributed agency
     brokerTrackingCode: v.optional(v.string()), // rep tracking code string used at signup
+    // Which URL they came in through (lib/entryTracking.ts); kept if the session already has one.
+    entry: v.optional(entryTouchValidator),
   },
   handler: async (ctx: MutationCtx, args: any) => {
     requireServiceSecret(args.serviceSecret);
@@ -377,6 +381,10 @@ export const completeEnrollmentSession = mutation({
     if (args.brokerId) patch.brokerId = args.brokerId;
     if (args.agencyId) patch.agencyId = args.agencyId;
     if (args.brokerTrackingCode) patch.brokerTrackingCode = args.brokerTrackingCode;
+    if (args.entry && !session.entry) {
+      const entry = await resolveEntryRecord(ctx, args.entry);
+      if (entry) patch.entry = entry;
+    }
 
     await ctx.db.patch(session._id, patch);
 
@@ -419,6 +427,8 @@ export const webhookEnsureEnrollmentSession = mutation({
     /** Rep id, tracking code, or Clerk user ID — resolved by lookup. */
     brokerValue: v.optional(v.string()),
     signupSource: v.optional(v.string()),
+    /** Which URL they came in through (lib/entryTracking.ts). */
+    entry: v.optional(entryTouchValidator),
   },
   handler: async (ctx, args) => {
     requireServiceSecret(args.serviceSecret);
@@ -448,6 +458,7 @@ export const webhookEnsureEnrollmentSession = mutation({
       completedSteps: [],
       status: "in_progress",
       signupSource: args.signupSource,
+      entry: await resolveEntryRecord(ctx, args.entry),
       brokerId: resolved?.leaderId,
       agencyId: resolved?.agencyId ?? undefined,
       // Keep the code as supplied when it did not resolve, so the value is

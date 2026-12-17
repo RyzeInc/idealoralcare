@@ -29,6 +29,24 @@ type LeaderRow = {
   netGrowth: number;
 };
 
+type EntryRow = {
+  link: string;
+  code: string | null;
+  groupName: string | null;
+  visits: number;
+  enrollments: number;
+  activations: number;
+};
+
+const entryColumns: Column<EntryRow>[] = [
+  { key: "link", header: "Came in through", cell: (r) => <span className="font-mono text-xs">{r.link}</span>, value: (r) => r.link },
+  { key: "group", header: "Link's group", cell: (r) => r.groupName ?? "—", value: (r) => r.groupName ?? "" },
+  { key: "code", header: "Code", cell: (r) => r.code ?? "—", value: (r) => r.code ?? "" },
+  { key: "visits", header: "Visits", align: "right", cell: (r) => r.visits.toLocaleString(), value: (r) => r.visits },
+  { key: "enrollments", header: "Paid enrollments", align: "right", cell: (r) => r.enrollments.toLocaleString(), value: (r) => r.enrollments },
+  { key: "activations", header: "Activations", align: "right", cell: (r) => r.activations.toLocaleString(), value: (r) => r.activations },
+];
+
 /**
  * Internal insights.
  *
@@ -50,6 +68,7 @@ export default function AdminInsights() {
   const tiers = useQuery(api.admin.revenueHealth.getTierClassificationHealth);
   const ledger = useQuery(api.admin.commissions.getCommissionLedgerHealth);
   const bundleHealth = useQuery(api.insights.metrics.getBundleHealth);
+  const entries = useQuery(api.insights.entries.byEntry, { days });
 
   const k = overview?.kpis;
   const loading = overview === undefined;
@@ -275,6 +294,29 @@ export default function AdminInsights() {
             exportFilename="top-reps"
             empty={leaderboard === undefined ? "Loading…" : "No rep production yet."}
           />
+        </div>
+      </div>
+
+      <div>
+        <SectionHeader
+          title="Where members came in"
+          subtitle={`Visits, paid enrollments and employer activations by link, last ${days} days`}
+        />
+        <div className="mt-4">
+          <DataTable
+            columns={entryColumns}
+            rows={(entries?.rows ?? []) as EntryRow[]}
+            rowKey={(r) => r.link}
+            exportFilename="entries-by-link"
+            empty={entries === undefined ? "Loading…" : "No tracked visits or enrollments in this window."}
+          />
+          {entries && (entries.untrackedEnrollments > 0 || entries.truncated) && (
+            <p className="mt-2 text-xs text-slate-500">
+              {entries.untrackedEnrollments > 0 &&
+                `${entries.untrackedEnrollments} enrollment${entries.untrackedEnrollments === 1 ? "" : "s"} in this window predate entry tracking or arrived without one. `}
+              {entries.truncated && "Showing the most recent 5,000 visits or enrollments; narrow the range for exact counts."}
+            </p>
+          )}
         </div>
       </div>
 

@@ -367,6 +367,16 @@ export const getMemberInspectorData = query({
         lastActivityAt: member.lastActivityAt,
         signupSource: member.signupSource,
         eligibilityFileId: member.eligibilityFileId,
+        // Where they came in (lib/entryTracking.ts) and, for activation
+        // employers, when they confirmed eligibility online.
+        entryUrl: member.entry?.url,
+        entryCode: member.entry?.code,
+        entryReferrer: member.entry?.referrer,
+        entryCampaign: member.entry?.utm
+          ? [member.entry.utm.source, member.entry.utm.medium, member.entry.utm.campaign].filter(Boolean).join(" / ")
+          : undefined,
+        entryGroupName: member.entry?.groupId ? ((await ctx.db.get(member.entry.groupId))?.name ?? undefined) : undefined,
+        eligibilityConfirmedAt: member.eligibilityConfirmedAt,
       },
       dependents: (member.dependents ?? []).map((d) => ({
         firstName: d.firstName,

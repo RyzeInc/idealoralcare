@@ -25,6 +25,11 @@ const PAGES: Partial<Record<RxPage, { title: string; description: string; noinde
     description: "Enroll your household in AssureVantage Rx, powered by RxValet.",
     noindex: true,
   },
+  activate: {
+    title: "Activate through payroll — AssureVantage Rx",
+    description: "Activate your AssureVantage Rx membership with the employee ID your HR department assigned. Paid through payroll deduction.",
+    noindex: true,
+  },
   success: {
     title: "Welcome — AssureVantage Rx",
     description: "Your AssureVantage Rx enrollment.",

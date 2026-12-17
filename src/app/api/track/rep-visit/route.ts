@@ -5,7 +5,8 @@ import { api } from "@/convex/_generated/api";
 /**
  * POST /api/track/rep-visit
  *
- * Records that someone landed on a page carrying a rep code (`?ref=CODE`).
+ * Records that someone landed on a page carrying a rep code (`?ref=CODE`), or
+ * on an Rx site (`{ groupSite: "allstaff" }` — assurevantage.com/AllStaff).
  * Called via `navigator.sendBeacon` on first paint, so it must be cheap,
  * unauthenticated, and never block rendering.
  *
@@ -25,20 +26,34 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       code?: string;
+      groupSite?: string;
       siteSlug?: string;
       path?: string;
       referrer?: string;
       sessionId?: string;
     };
 
+    const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+    if (!convexUrl) return new NextResponse(null, { status: 204 });
+    const convex = new ConvexHttpClient(convexUrl);
+
+    // An Rx site (/MMARX, /AllStaff): the site, its group and its code are
+    // resolved server-side from convex/lib/rxSites.ts.
+    if (typeof body?.groupSite === "string" && body.groupSite) {
+      await convex.mutation(api.insights.visits.recordGroupSiteVisit, {
+        site: body.groupSite,
+        path: typeof body.path === "string" ? body.path : undefined,
+        referrer: typeof body.referrer === "string" ? body.referrer : undefined,
+        sessionId: typeof body.sessionId === "string" ? body.sessionId : undefined,
+        userAgent: req.headers.get("user-agent") ?? undefined,
+      });
+      return new NextResponse(null, { status: 204 });
+    }
+
     if (!body?.code || typeof body.code !== "string") {
       return new NextResponse(null, { status: 204 });
     }
 
-    const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-    if (!convexUrl) return new NextResponse(null, { status: 204 });
-
-    const convex = new ConvexHttpClient(convexUrl);
     await convex.mutation(api.insights.visits.recordRepLinkVisit, {
       code: body.code,
       siteSlug: typeof body.siteSlug === "string" ? body.siteSlug : undefined,

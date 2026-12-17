@@ -17,6 +17,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { resolveViewerScope, scopeLabel } from "./scope";
+import { rxSiteByKey, rxSiteForPath } from "../lib/rxSites";
+import { groupByCode } from "../lib/entryRecords";
 
 const MAX_STR = 512;
 const clip = (s: string | undefined) => (s ? s.slice(0, MAX_STR) : undefined);
@@ -93,6 +95,63 @@ export const recordRepLinkVisit = mutation({
       });
     }
 
+    return null;
+  },
+});
+
+/**
+ * Record a visit to an Rx site (assurevantage.com/MMARX, /AllStaff).
+ *
+ * The site and its group come from lib/rxSites.ts and the `groups` table,
+ * never from the caller, so a forged beacon can only count a visit against a
+ * real site. The visit carries the site's rep code when it has one (the site's
+ * own code, else its group's broker code) so it also shows on that rep's
+ * link visits; a site whose group has no rep yet is still counted by group.
+ */
+export const recordGroupSiteVisit = mutation({
+  args: {
+    site: v.string(),
+    path: v.optional(v.string()),
+    referrer: v.optional(v.string()),
+    sessionId: v.optional(v.string()),
+    userAgent: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const site = rxSiteByKey(args.site);
+    if (!site) return null;
+    const group = site.group ? await groupByCode(ctx, site.group.code) : null;
+
+    const codeValue = site.repCode || group?.brokerTrackingCode;
+    const codeRow = codeValue
+      ? ((await ctx.db
+          .query("brokerTrackingCodes")
+          .withIndex("by_code", (q) => q.eq("code", codeValue.toUpperCase()))
+          .first()) ??
+        (await ctx.db
+          .query("brokerTrackingCodes")
+          .withIndex("by_code", (q) => q.eq("code", codeValue))
+          .first()))
+      : null;
+    const liveCode = codeRow && codeRow.status !== "revoked" ? codeRow : null;
+
+    const path = clip(args.path);
+    const now = Date.now();
+    const isBot = looksLikeBot(args.userAgent);
+    await ctx.db.insert("repLinkVisits", {
+      code: liveCode?.code,
+      groupSite: site.key,
+      groupId: group?._id,
+      // Only a path inside this site is believed; anything else records the site itself.
+      path: path && rxSiteForPath(path)?.key === site.key ? path : site.path,
+      referrer: clip(args.referrer),
+      sessionId: clip(args.sessionId),
+      source: "group_site",
+      isBot,
+      createdAt: now,
+    });
+    if (!isBot && liveCode) {
+      await ctx.db.patch(liveCode._id, { usageCount: (liveCode.usageCount ?? 0) + 1, lastUsedAt: now });
+    }
     return null;
   },
 });

@@ -22,6 +22,7 @@
  */
 
 import type { MutationCtx } from "../_generated/server";
+import type { EntryRecord } from "./entryRecords";
 import type { Doc, Id } from "../_generated/dataModel";
 import { generateEssentialsMemberNumber } from "./essentialsCodes";
 import {
@@ -163,6 +164,8 @@ export interface CreateMemberProfileInput {
     | "outbound"
     | "partner";
   signupSource?: string;
+  /** Where they came in (lib/entryRecords.ts). A tag; groupId above is where they are filed. */
+  entry?: EntryRecord;
   enrollmentSessionId?: Id<"enrollmentSessions">;
   eligibilityFileId?: Id<"eligibilityFiles">;
   groupMemberId?: string;
@@ -321,6 +324,7 @@ export async function createMemberProfile(
     listBillStatus,
     leadType: input.leadType,
     signupSource: input.signupSource,
+    entry: input.entry,
     enrollmentSessionId: input.enrollmentSessionId,
     eligibilityFileId: input.eligibilityFileId,
     groupMemberId: input.groupMemberId,

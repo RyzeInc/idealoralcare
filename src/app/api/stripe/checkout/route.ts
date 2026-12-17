@@ -20,6 +20,7 @@ import { domainSite } from "@/lib/site-domains";
 import { formatPrice } from "@/lib/health-plans/types";
 import { getBaseUrl } from "@/lib/env";
 import { getCatalogStripePrice } from "@/lib/stripe-price";
+import { ENTRY_COOKIE, decodeEntry, entryForStripe } from "@/convex/lib/entryTracking";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error("STRIPE_SECRET_KEY environment variable is required");
@@ -330,6 +331,9 @@ export async function POST(req: NextRequest) {
         // Rx site of an Rx order; the webhook places the member in that
         // client's group (convex/lib/rxSites.ts) when it has one.
         rxSite: (rxOrder && rxSite?.key) || "",
+        // Which URL they came in through (landing page, code, referrer, UTM),
+        // from the ideal_entry cookie — see convex/lib/entryTracking.ts.
+        entry: entryForStripe(decodeEntry(req.cookies.get(ENTRY_COOKIE)?.value)),
         dependentCount: String(dependentList.length),
         // Truncate to 500 chars if needed (Stripe metadata limit per value)
         dependents: dependentsMeta.slice(0, 500),

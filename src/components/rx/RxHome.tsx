@@ -112,6 +112,15 @@ export function RxHome() {
                 Browse the $0 list
               </Link>
             </div>
+            {site.activation && (
+              <p className={styles.fine}>
+                On {site.activation.employer} payroll deduction?{" "}
+                <Link href={href("activate")} className={styles.textLink}>
+                  Activate with your employee ID
+                </Link>{" "}
+                — nothing to pay online.
+              </p>
+            )}
             <EnrollmentDate />
             <ul className={styles.heroTrust}>
               <li>

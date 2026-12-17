@@ -24,7 +24,7 @@ import styles from "./rx.module.css";
 
 type PaymentMethod = "card" | "ach";
 
-function Step({
+export function Step({
   number,
   title,
   done,
@@ -182,6 +182,15 @@ export function RxCheckout() {
             Create your account, confirm your details and sign your membership agreement. You&apos;ll enter
             payment details on Stripe&apos;s secure page.
           </p>
+          {site.activation && (
+            <p className={styles.fine}>
+              On {site.activation.employer} payroll deduction? Don&apos;t pay here —{" "}
+              <Link href={href("activate")} className={styles.textLink}>
+                activate with your employee ID
+              </Link>{" "}
+              instead.
+            </p>
+          )}
 
           <Step number={1} title="Your membership" done>
             <div className={styles.planLine}>

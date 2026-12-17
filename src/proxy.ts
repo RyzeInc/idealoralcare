@@ -22,6 +22,13 @@ import {
 import { canonicalRxPath, isRxMemberPath } from "@/lib/rx/routes";
 import { rxSignInHref } from "@/lib/rx/site";
 import { rxSiteForPath } from "@/convex/lib/rxSites";
+import {
+  ENTRY_COOKIE,
+  ENTRY_MAX_AGE_SECONDS,
+  buildEntryTouch,
+  decodeEntry,
+  shouldReplaceEntry,
+} from "@/convex/lib/entryTracking";
 
 /**
  * ROUTE PROTECTION PROXY (Clerk Middleware)
@@ -98,6 +105,8 @@ async function tryAgentRedirect(
   requestUrl: string,
   userAgent?: string,
   siteSlug?: string,
+  referer?: string,
+  existingEntry?: string,
 ) {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
   if (!convexUrl) return null;
@@ -153,6 +162,29 @@ async function tryAgentRedirect(
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
     });
+    // The browser only ever sees the redirect target, so the vanity URL they
+    // actually came through is recorded here (convex/lib/entryTracking.ts).
+    const requested = new URL(requestUrl);
+    const now = Date.now();
+    const entry = buildEntryTouch({
+      pathname: requested.pathname,
+      search: requested.search,
+      referrer: referer,
+      ownHost: requested.hostname,
+      code: result.repCode,
+      now,
+    });
+    if (shouldReplaceEntry(decodeEntry(existingEntry), entry, now)) {
+      // Plain JSON: Next URI-encodes cookie values itself, which yields the
+      // same bytes the browser writes with encodeEntry().
+      response.cookies.set(ENTRY_COOKIE, JSON.stringify(entry), {
+        maxAge: ENTRY_MAX_AGE_SECONDS,
+        path: "/",
+        sameSite: "lax",
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+      });
+    }
     return response;
   } catch {
     return null;
@@ -187,6 +219,8 @@ const authenticateRequest = clerkMiddleware(
         request.url,
         request.headers.get("user-agent") ?? undefined,
         site?.slug,
+        request.headers.get("referer") ?? undefined,
+        request.cookies.get(ENTRY_COOKIE)?.value,
       );
       if (agentResponse) return agentResponse;
     }

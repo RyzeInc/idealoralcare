@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { decodeEntry } from "@/convex/lib/entryTracking";
 import { convexServiceSecret } from "@/lib/convex-service";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
@@ -95,6 +96,10 @@ export async function POST(req: NextRequest) {
           ...(siteSlug ? { siteSlug } : {}),
           ...(rxGroupCode ? { groupCode: rxGroupCode } : {}),
         };
+        // Which URL they came in through (convex/lib/entryTracking.ts). The
+        // group that link belongs to is recorded on the entry as a tag; where
+        // the member is filed is decided above, never by the entry.
+        const entry = decodeEntry(metadata.entry) ?? undefined;
 
         try {
           // Fetch enrollment session to get site/account/group context
@@ -179,6 +184,7 @@ export async function POST(req: NextRequest) {
                   signupSource: brokerValueForAttribution
                     ? `referral:${brokerValueForAttribution}`
                     : `stripe:${session.id}`,
+                  entry,
                 },
               );
               enrollmentSessionDocId = backstop._id;
@@ -258,6 +264,7 @@ export async function POST(req: NextRequest) {
                 ? `referral:${referralCode}`
                 : `stripe:${enrollmentSessionId || session.id}`,
               enrollmentSessionId: enrollmentSessionDocId as any,
+              entry,
               // Profile fields collected during account creation, falling back
               // to census data a wizard flow (e.g. /health/enroll) synced onto
               // the enrollment session — Stripe Checkout only collects name/email.
@@ -424,6 +431,7 @@ export async function POST(req: NextRequest) {
                   brokerId: attributedRepLeaderId,
                   agencyId: attributedAgencyId,
                   brokerTrackingCode: effectiveBrokerCode || undefined,
+                  entry,
                 },
               );
             } catch (sessionError) {

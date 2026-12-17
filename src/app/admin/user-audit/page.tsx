@@ -1975,7 +1975,14 @@ function ExpandedDetail({ user: u }: { user: UnifiedUser }) {
             <MiniField label="Created At" value={fmt(member.createdAt)} />
             <MiniField label="Updated At" value={fmt(member.updatedAt)} />
             <MiniField label="Signup Source" value={member.signupSource} />
+            {/* Entry tracking began December 2026; older members have none, which is not an error. */}
+            {member.entryUrl && <MiniField label="Came In Through" value={member.entryUrl} mono />}
+            {member.entryCode && <MiniField label="Entry Code" value={member.entryCode} />}
+            {member.entryGroupName && <MiniField label="Link's Group" value={member.entryGroupName} />}
+            {member.entryReferrer && <MiniField label="Referrer" value={member.entryReferrer} />}
+            {member.entryCampaign && <MiniField label="Campaign" value={member.entryCampaign} />}
             <MiniField label="Eligibility File" value={member.eligibilityFileId} mono />
+            {member.eligibilityConfirmedAt && <MiniField label="Confirmed Online" value={fmt(member.eligibilityConfirmedAt)} />}
           </div>
 
           {/* Hierarchy */}

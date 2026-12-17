@@ -278,3 +278,21 @@ test("/allstaff in any letter case lands on /AllStaff before rep-link routing", 
   const legacy = await proxy(new NextRequest("https://www.getidealoh.com/AllStaff"), event);
   expect(legacy?.headers.get("location")).toBe("https://www.assurevantage.com/AllStaff");
 });
+
+test("a vanity link records the URL the visitor actually typed as their entry", async () => {
+  mocks.lookup.mockResolvedValue({ repCode: "100001", productHint: null });
+  const response = await proxy(
+    new NextRequest("https://www.assurevantage.com/samplebroker?utm_source=flyer", {
+      headers: { referer: "https://www.facebook.com/some/post?fbclid=abc" },
+    }),
+    event,
+  );
+  const cookie = response!.headers.get("set-cookie") ?? "";
+  const entry = decodeURIComponent(cookie.match(/ideal_entry=([^;]+)/)![1]);
+  expect(JSON.parse(entry)).toMatchObject({
+    url: "/samplebroker?utm_source=flyer",
+    code: "100001",
+    referrer: "facebook.com/some/post",
+    utm: { source: "flyer" },
+  });
+});

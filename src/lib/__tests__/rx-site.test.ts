@@ -130,12 +130,15 @@ describe("Rx routing", () => {
     expect(canonicalRxPath("/MMARX/checkout")).toBeNull();
     expect(isRxSitePath("/rx")).toBe(false);
     expect(isRxSitePath("/mmarxx")).toBe(false);
+    expect(canonicalRxPath("/allstaff/activate")).toBe("/AllStaff/activate");
+    expect(isRxSitePath("/allstaffing")).toBe(false);
   });
 
   test("the Rx site never renders on getidealoh.com", () => {
     expect(marketingRedirectOrigin("www.getidealoh.com", "/MMARX")).toBe("https://www.assurevantage.com");
     expect(marketingRedirectOrigin("getidealoh.com", "/mmarx/checkout")).toBe("https://www.assurevantage.com");
     expect(marketingRedirectOrigin("www.assurevantage.com", "/MMARX")).toBeNull();
+    expect(marketingRedirectOrigin("getidealoh.com", "/allstaff/activate")).toBe("https://www.assurevantage.com");
   });
 
   test("an Rx-only payment returns to the Rx site, never the AssureVantage pages", () => {
@@ -149,6 +152,8 @@ describe("Rx routing", () => {
   test("rep slugs can never shadow the Rx site", () => {
     expect(RESERVED_PATHS.has("mmarx")).toBe(true);
     expect(SLUG_RESERVED.has("mmarx")).toBe(true);
+    expect(RESERVED_PATHS.has("allstaff")).toBe(true);
+    expect(SLUG_RESERVED.has("allstaff")).toBe(true);
   });
 });
 
@@ -335,6 +340,14 @@ describe("Rx member account", () => {
     expect(rxAuthReturn("/MMARX/sign-in?redirect_url=/MMARX/sign-in")).toBe("/MMARX/dashboard");
     expect(isRxMemberPath("/MMARX/dashboard")).toBe(true);
     expect(isRxMemberPath("/MMARX/sign-in")).toBe(false);
+  });
+
+  test("each Rx site keeps sign-in inside itself", () => {
+    expect(rxAuthReturn(null, "allstaff")).toBe("/AllStaff/dashboard");
+    expect(rxAuthReturn("/AllStaff/medications", "allstaff")).toBe("/AllStaff/medications");
+    expect(rxAuthReturn("/MMARX/dashboard", "allstaff")).toBe("/AllStaff/dashboard");
+    expect(isRxMemberPath("/AllStaff/dashboard")).toBe(true);
+    expect(rxHref("activate", undefined, "allstaff")).toBe("/AllStaff/activate");
   });
 
   test("the fixed MMA advisor is Chantal Raineri's production rep code", () => {

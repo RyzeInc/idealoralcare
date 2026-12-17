@@ -174,4 +174,12 @@ crons.cron(
   internal.admin.eligibility.applyDueEligibilityTerminations,
 );
 
+// Expired group-site activation tickets and stale ID-check throttles
+// (convex/groupActivation.ts). Both are short-lived by design.
+crons.cron(
+  "group-activation-cleanup",
+  "17 * * * *",
+  internal.groupActivation.cleanup,
+);
+
 export default crons;

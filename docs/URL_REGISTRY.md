@@ -97,6 +97,7 @@ Public lead capture. These feed the Partner Kit Leads and Partner Applications q
 | --- | --- | --- | --- |
 | `/MMARX/sso-callback` | Completes Google sign-in started on the Rx checkout or sign-in wizard and returns there.<br><em>noindex.</em> | Public | — |
 | `/MMARX/sign-in` | Step-by-step sign-in for Rx members: email, then password, emailed code or second factor; password reset and first-time setup stay inside the wizard.<br><em>Public; runs on assurevantage.com, the Clerk primary. Returns only to /MMARX paths. noindex.</em> | Public | — |
+| `/AllStaff/activate` | AllStaff staff on the employer's eligibility file match the employee ID their HR assigned plus date of birth, create a login inline and activate the Rx membership, paid through payroll deduction. Confirmations feed the return file on Admin → Eligibility Confirmations. The card checkout stays open for everyone else.<br><em>Public; runs on assurevantage.com, the Clerk primary. Failed ID checks are throttled per ID and per group. noindex.</em> | Public | — |
 | `/AllStaff/sso-callback` | Completes Google sign-in started on the Rx checkout or sign-in wizard and returns there.<br><em>noindex.</em> | Public | — |
 | `/AllStaff/sign-in` | Step-by-step sign-in for Rx members: email, then password, emailed code or second factor; password reset and first-time setup stay inside the wizard.<br><em>Public; runs on assurevantage.com, the Clerk primary. Returns only to /AllStaff paths. noindex.</em> | Public | — |
 | `/register` | Sign the Partner Agreement and W-9, or upload completed forms.<br><em>Naming is inverted against /register/partnerkit: this is the signing flow, that one is the sign-up form. Worth renaming before either URL is printed on collateral.</em> | Public | Yes |
@@ -172,6 +173,7 @@ Internal staff only. Ordered below as the sidebar orders it.
 | `/admin/hierarchy` | Sites → accounts → organizations. Also where a site's branding, domain, and integrations are edited. | Staff | — |
 | `/admin/eligibility` | Upload and reconcile employer member rosters. | Staff | — |
 | `/admin/eligibility/intake` | Authorize contacts and upload credentials, review submissions, and start approved eligibility imports. | Staff | — |
+| `/admin/eligibility/confirmations` | Return files for employers whose staff activate online (AllStaff): who confirmed eligibility, as a delta since the last file or a full list. Stored for re-download. | Staff | — |
 | `/admin/vendor-files` | Generate and download outbound vendor files for manual delivery. | Staff | — |
 
 ### Finance

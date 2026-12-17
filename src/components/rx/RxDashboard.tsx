@@ -489,9 +489,11 @@ export function RxDashboardBody({
                     <p className={styles.dashMuted}>
                       {data.role === "dependent"
                         ? "Billing is managed by the primary member on your household's account."
-                        : "Your pharmacy savings are part of your Essentials membership. Billing and changes are in your AssureVantage member portal."}
+                        : view.employerPaid
+                          ? `Paid through payroll deduction${data.employerName ? ` at ${data.employerName}` : ""}. Questions about your deduction go to your HR department; questions about your benefit go to Member Services.`
+                          : "Your pharmacy savings are part of your Essentials membership. Billing and changes are in your AssureVantage member portal."}
                     </p>
-                    {data.role !== "dependent" && (
+                    {data.role !== "dependent" && !view.employerPaid && (
                       <a href={PORTAL_HREF} className={styles.textLink}>
                         Open my AssureVantage portal →
                       </a>

@@ -310,6 +310,7 @@ export const PAGES: PageAccess[] = [
   { portal: "admin", href: "/admin/hierarchy", label: "Hierarchy", anyOf: ["groups.view"] },
   { portal: "admin", href: "/admin/eligibility", label: "Eligibility Files", anyOf: ["eligibility.view"] },
   { portal: "admin", href: "/admin/eligibility/intake", label: "Employer Intake", anyOf: ["eligibility.view"] },
+  { portal: "admin", href: "/admin/eligibility/confirmations", label: "Eligibility Confirmations", anyOf: ["eligibility.view"] },
   { portal: "admin", href: "/admin/vendor-files", label: "Vendor Files", anyOf: ["vendorFiles.view"] },
   { portal: "admin", href: "/admin/billing", label: "Billing", anyOf: ["billing.view"] },
   { portal: "admin", href: "/admin/stripe-fee-calculator", label: "Stripe Fee Calculator", anyOf: ["billing.view"] },

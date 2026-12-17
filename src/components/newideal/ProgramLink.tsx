@@ -14,6 +14,10 @@ export function useProgramBrand() {
   // too, but each keeps every link inside itself.
   const rx = rxSiteForPath(pathname);
   const rxSite = rx !== null;
+  // Signing in on a payroll activation page (/AllStaff/activate) returns there,
+  // not to the site's card checkout.
+  const rxCheckoutPage =
+    rx && /^\/activate(?:[/?#]|$)/i.test(pathname.slice(rx.path.length)) ? "activate" : "checkout";
   const mainBrand =
     rxSite || pathname === "/assurevantage" || pathname.startsWith("/assurevantage/");
   return {
@@ -28,7 +32,7 @@ export function useProgramBrand() {
     link: (href: string) =>
       rxSite
         ? /^\/newideal\/checkout(?:\?|$)/.test(href)
-          ? rxHref("checkout", undefined, rx?.key)
+          ? rxHref(rxCheckoutPage, undefined, rx?.key)
           : rxHref("home", undefined, rx?.key)
         : programLink(href, mainBrand),
   };

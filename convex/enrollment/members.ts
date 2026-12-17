@@ -1,4 +1,6 @@
 import { mutation, query, internalMutation, internalQuery } from "../_generated/server";
+import { entryTouchValidator } from "../lib/entryValidator";
+import { resolveEntryRecord } from "../lib/entryRecords";
 import { MutationCtx, QueryCtx } from "../_generated/server";
 import { requireServiceSecret, serviceSecretArg } from "../lib/serviceAuth";
 import { v } from "convex/values";
@@ -246,6 +248,8 @@ export const webhookCreateMemberProfile = mutation({
     groupMemberId: v.optional(v.string()),
     externalMemberId: v.optional(v.string()),
     enrollmentSessionId: v.optional(v.id("enrollmentSessions")),
+    /** Which URL they came in through (lib/entryTracking.ts). */
+    entry: v.optional(entryTouchValidator),
     // Profile fields collected during account creation
     phone: v.optional(v.string()),
     dateOfBirth: v.optional(v.string()),
@@ -284,6 +288,7 @@ export const webhookCreateMemberProfile = mutation({
       dateOfBirth: args.dateOfBirth,
       gender: args.gender,
       address: args.address,
+      entry: await resolveEntryRecord(ctx, args.entry),
     });
 
     // Log activity

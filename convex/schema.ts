@@ -4,6 +4,7 @@ import { shopNetworkValidator } from "./shop/constants";
 import { promoLinkValidator } from "./lib/promoLinks";
 import { siteMarketingValidator } from "./lib/siteMarketing";
 import { roleTypeValidator } from "./lib/access/validators";
+import { entryRecordValidator } from "./lib/entryValidator";
 
 export default defineSchema({
   // ============================================
@@ -1392,7 +1393,16 @@ export default defineSchema({
     )),
     
     signupSource: v.optional(v.string()), // UTM or source tracking
-    
+    // Where they came in: landing URL, tracking code, referrer, UTM tags and
+    // the group that link belongs to (a tag — groupId above is where they are
+    // filed). See lib/entryTracking.ts.
+    entry: v.optional(entryRecordValidator),
+
+    // GROUP-SITE ACTIVATION (employer flat file → staff activate online → we
+    // send back who confirmed). See convex/groupActivation.ts.
+    eligibilityConfirmedAt: v.optional(v.number()), // when the employee confirmed eligibility online
+    confirmationExportId: v.optional(v.id("groupConfirmationExports")), // the return file that first reported it
+
     // ENROLLMENT REFERENCES
     enrollmentSessionId: v.optional(v.id("enrollmentSessions")),
     enrolledBundleId: v.optional(v.id("subscriptionBundles")),
@@ -1534,6 +1544,8 @@ export default defineSchema({
     .index("by_invite_token", ["inviteToken"])
     .index("by_email", ["email"])
     .index("by_group_email", ["groupId", "email"])
+    .index("by_group_member_id", ["groupId", "groupMemberId"])
+    .index("by_group_confirmed", ["groupId", "eligibilityConfirmedAt"])
     .index("by_careington_id", ["careingtonUniqueId"])
     .index("by_essentials_member_number", ["essentialsMemberNumber"])
     .index("by_attributed_rep", ["attributedRepId"])
@@ -1805,6 +1817,8 @@ export default defineSchema({
       v.literal("failed")
     ),
     signupSource: v.optional(v.string()),
+    // Where they came in (landing URL, code, referrer, UTM, link's group). See lib/entryTracking.ts.
+    entry: v.optional(entryRecordValidator),
     referredByMemberId: v.optional(v.id("memberProfiles")),
     assistedBy: v.optional(v.string()), // Staff user ID
 
@@ -3146,22 +3160,62 @@ export default defineSchema({
   // Rows are recorded raw. Bot filtering happens at READ time so the rule can
   // change later without having thrown data away.
   repLinkVisits: defineTable({
-    code: v.string(),                      // brokerTrackingCodes.code
+    // brokerTrackingCodes.code. Absent only for a group-site visit whose group
+    // has no rep yet (e.g. /AllStaff before its broker is assigned).
+    code: v.optional(v.string()),
     slug: v.optional(v.string()),          // vanity slug, when that was the entry
     siteSlug: v.optional(v.string()),      // white-label brand the visit landed on
+    groupSite: v.optional(v.string()),     // group site key ("mmarx", "allstaff") — lib/groupSites.ts
+    groupId: v.optional(v.id("groups")),   // the group that site belongs to
     path: v.string(),                      // where they arrived
     referrer: v.optional(v.string()),
     sessionId: v.optional(v.string()),     // browser session, for dedupe at read time
     source: v.union(
       v.literal("vanity_url"),
-      v.literal("ref_param")
+      v.literal("ref_param"),
+      v.literal("group_site")
     ),
     isBot: v.optional(v.boolean()),        // best-effort UA classification
     createdAt: v.number(),
   })
     .index("by_code_created", ["code", "createdAt"])
+    .index("by_group_created", ["groupId", "createdAt"])
     .index("by_created", ["createdAt"])
     .index("by_session", ["sessionId"]),
+
+  // GROUP-SITE ACTIVATION (convex/groupActivation.ts)
+  //
+  // A ticket proves "this browser matched employee ID + date of birth" for a
+  // short time, so the match can survive creating an account in between. Only
+  // the SHA-256 of the ticket is stored.
+  groupActivationTickets: defineTable({
+    tokenHash: v.string(),
+    memberProfileId: v.id("memberProfiles"),
+    groupId: v.id("groups"),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_hash", ["tokenHash"])
+    .index("by_expiry", ["expiresAt"]),
+  // Failed ID + date-of-birth matches, per employee ID and per group, so an ID
+  // cannot be guessed against every birthday. Keys hold hashes, never raw IDs.
+  groupActivationThrottle: defineTable({
+    key: v.string(),
+    failures: v.number(),
+    windowStart: v.number(),
+    lockedUntil: v.optional(v.number()),
+  }).index("by_key", ["key"]),
+  // Return files sent back to the employer listing who confirmed eligibility.
+  groupConfirmationExports: defineTable({
+    groupId: v.id("groups"),
+    kind: v.union(v.literal("delta"), v.literal("full")),
+    fileName: v.string(),
+    storageId: v.id("_storage"),
+    rowCount: v.number(),
+    sha256: v.string(),
+    createdAt: v.number(),
+    createdBy: v.string(),
+  }).index("by_group_created", ["groupId", "createdAt"]),
 
   // INSIGHTS DAILY ROLLUP
   //

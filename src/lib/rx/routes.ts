@@ -19,6 +19,7 @@ export type RxPage =
   | "medications"
   | "glp-1"
   | "checkout"
+  | "activate"
   | "success"
   | "terms"
   | "privacy"

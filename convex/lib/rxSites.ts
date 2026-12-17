@@ -41,6 +41,20 @@ export interface RxSiteGroup {
   accountName: string;
 }
 
+/**
+ * Payroll-deduction activation for a client's staff (owner decision, December
+ * 15, 2026, for AllStaff). The client sends an eligibility file of every
+ * employee, each with an ID their HR assigned; staff on it activate at
+ * `<path>/activate` with that ID and their date of birth, and we send the
+ * client a return file of who confirmed (convex/groupActivation.ts,
+ * admin/groupConfirmations.ts). Runs beside the card checkout, which stays
+ * open for anyone not on payroll. Needs `group`: the file is imported into it.
+ */
+export interface RxSiteActivation {
+  /** The employer as staff know it, e.g. "AllStaff". */
+  employer: string;
+}
+
 export interface RxSiteConfig {
   key: RxSiteKey;
   /** The only address of the site, in its canonical letter case. */
@@ -59,6 +73,8 @@ export interface RxSiteConfig {
    * AssureVantage's direct-enrollment group, so enrollment never waits on setup.
    */
   group?: RxSiteGroup;
+  /** Staff on the client's eligibility file may activate through payroll deduction. */
+  activation?: RxSiteActivation;
 }
 
 export const RX_SITES: Record<RxSiteKey, RxSiteConfig> = {
@@ -94,6 +110,10 @@ export const RX_SITES: Record<RxSiteKey, RxSiteConfig> = {
       logoHeight: 85,
     },
     group: { code: "ALLSTAFFRX", name: "AllStaff Rx", accountName: "AllStaff Payroll" },
+    // Owner, December 15, 2026: AllStaff pays through payroll deduction; staff
+    // activate with their HR-assigned ID + date of birth, and the card
+    // checkout stays open beside it (owner, December 17, 2026).
+    activation: { employer: "AllStaff" },
   },
 };
 
@@ -118,6 +138,11 @@ export function rxSiteForPath(pathname: string): RxSiteConfig | null {
     if (lower.startsWith(base) && /^(?:[/?#]|$)/.test(lower.slice(base.length))) return RX_SITES[key];
   }
   return null;
+}
+
+/** The site whose member group has this code, or null — for tracking, where "no site" matters. */
+export function rxSiteWithGroupCode(code: string | null | undefined): RxSiteConfig | null {
+  return code ? (RX_SITE_KEYS.map((key) => RX_SITES[key]).find((site) => site.group?.code === code) ?? null) : null;
 }
 
 /** The site whose member group has this code; any other member belongs to the default site. */

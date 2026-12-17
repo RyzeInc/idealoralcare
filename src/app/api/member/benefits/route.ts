@@ -124,6 +124,9 @@ export async function GET() {
         products,
         benefits,
         role: dashboard.role,
+        // "employer": payroll deduction / list bill — the Rx dashboard shows no card billing.
+        paidBy: "paidBy" in dashboard ? dashboard.paidBy : "member",
+        employerName: "employerName" in dashboard ? dashboard.employerName : null,
         bundle: dashboard.bundle
           ? {
               status: dashboard.bundle.status,

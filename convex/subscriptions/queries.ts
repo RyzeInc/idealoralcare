@@ -1,7 +1,7 @@
 import { isMembershipProgramSlug } from "../lib/productSlugs";
 import { resolveBflMemberCode } from "../lib/bflCodes";
 import { resolveMemberBrand, memberPlanName } from "../lib/memberBrand";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 /**
  * SUBSCRIPTION QUERIES
  *
@@ -13,7 +13,7 @@ import { requireServiceOrOwner, serviceSecretArg } from "../lib/serviceAuth";
 import { v } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import { requireAuth, requireAccess } from "../lib/authGuards";
-import { rxSiteForGroupCode } from "../lib/rxSites";
+import { rxSiteForGroupCode, rxSiteWithGroupCode } from "../lib/rxSites";
 import {
   resolveEssentialsGroupNumber,
   resolveEssentialsMemberNumber,
@@ -427,9 +427,24 @@ export const getMyDashboard = query({
       }));
     }
 
+    // Employer-settled bundles (eligibility provisioning, group-site activation)
+    // are created with an "employer_listbill_<groupId>" customer instead of a
+    // Stripe customer: the member has nothing to pay or update online.
+    const employerPaid = (bundle.stripeCustomerId ?? "").startsWith("employer_");
+    const memberGroup =
+      employerPaid && memberInfo.myProfile?.groupId
+        ? await ctx.db.get(memberInfo.myProfile.groupId as Id<"groups">)
+        : null;
+    // The employer as staff know it (convex/lib/rxSites.ts), else the group name.
+    const employerName = memberGroup
+      ? (rxSiteWithGroupCode(memberGroup.groupCode)?.activation?.employer ?? memberGroup.name)
+      : null;
+
     return {
       customerId: identity.clerkUserId,
       role: (isDependent ? "dependent" : "primary") as "dependent" | "primary",
+      paidBy: (employerPaid ? "employer" : "member") as "employer" | "member",
+      employerName,
       // Safe bundle view: dependents only see status + cadence (no billing amounts)
       bundle: isDependent
         ? { _id: bundle._id, status: bundle.status, cadence: bundle.cadence }

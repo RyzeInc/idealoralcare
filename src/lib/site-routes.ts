@@ -267,11 +267,19 @@ export const SITE_ROUTES: SiteRoute[] = [
   },
   {
     path: "/AllStaff",
-    title: "AssureVantage Rx for AllStaff for AllStaff",
+    title: "AssureVantage Rx for AllStaff",
     purpose: "The same standalone Rx-only site as /MMARX, co-branded for AllStaff Payroll (a PEO) with its logo, for its employees and their households. Enrollments join the AllStaff Rx group once admin/launchSites:configureRxSiteGroup has run. Never mentions the other AssureVantage memberships or the MMA site.",
     area: "Marketing",
     auth: "none",
     notes: "assurevantage.com only; getidealoh.com redirects /AllStaff there and other letter cases redirect to /AllStaff. Reached by link, so it stays out of both sitemaps.",
+  },
+  {
+    path: "/AllStaff/activate",
+    title: "AllStaff payroll activation",
+    purpose: "AllStaff staff on the employer's eligibility file match the employee ID their HR assigned plus date of birth, create a login inline and activate the Rx membership, paid through payroll deduction. Confirmations feed the return file on Admin → Eligibility Confirmations. The card checkout stays open for everyone else.",
+    area: "Registration",
+    auth: "none",
+    notes: "Public; runs on assurevantage.com, the Clerk primary. Failed ID checks are throttled per ID and per group. noindex.",
   },
   {
     path: "/AllStaff/medications",
@@ -723,6 +731,7 @@ export const SITE_ROUTES: SiteRoute[] = [
     area: "Admin console",
     auth: "staff",
   },
+  { path: "/admin/eligibility/confirmations", title: "Eligibility confirmations", purpose: "Return files for employers whose staff activate online (AllStaff): who confirmed eligibility, as a delta since the last file or a full list. Stored for re-download.", area: "Admin console", auth: "staff" },
   { path: "/admin/eligibility/intake", title: "Employer intake", purpose: "Authorize contacts and upload credentials, review submissions, and start approved eligibility imports.", area: "Admin console", auth: "staff" },
   {
     path: "/admin/vendor-files",

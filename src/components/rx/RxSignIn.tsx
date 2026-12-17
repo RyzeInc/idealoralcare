@@ -569,6 +569,13 @@ export function RxSignIn() {
           <p className={styles.authHelp}>
             Not a member yet?{" "}
             <Link href={href("home", "pricing")}>See what&apos;s included</Link>
+            {site.activation && (
+              <>
+                <br />
+                On {site.activation.employer} payroll deduction?{" "}
+                <Link href={href("activate")}>Activate with your employee ID</Link>
+              </>
+            )}
           </p>
         </aside>
       </div>
